@@ -112,9 +112,7 @@ export async function fetchRoute(
 
   try {
     const estimate = await ApiService.estimateWalk(
-      USER_LOCATION,
-      { lat: place.lat, lng: place.lng },
-      weightKg,
+      { origin: USER_LOCATION, destination: { lat: place.lat, lng: place.lng }, weightKg },
       signal,
     );
     return withApiEstimate(buildRoute(place), estimate);
