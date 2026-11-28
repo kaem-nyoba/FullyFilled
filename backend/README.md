@@ -2,7 +2,9 @@
 
 Microservice inti aplikasi **FullyFilled** untuk Tugas Besar II3160 TST × II3140 PWAM.
 Tema: **Health & Wellbeing**, membantu pengguna mencapai target berat badan lewat rencana jalan kaki
-sehat. Service ini menghitung **rute jalan kaki**, **estimasi kalori**, dan **progres target harian**.
+sehat. Service ini menghitung **rute jalan kaki**, **durasi, pace, dan kalori** untuk jalan santai,
+lari pelan, dan lari sedang, **rekomendasi trek** dari data elevasi, dan (berikutnya) **progres target
+harian**.
 
 | | |
 |---|---|
@@ -31,7 +33,8 @@ sehat. Service ini menghitung **rute jalan kaki**, **estimasi kalori**, dan **pr
  │  · rate limit 10 r/s/IP        · logika domain (DDD)                       · database        │
  │  · hanya /api/ diteruskan      · validasi, auth API key                    · volume pb-data  │
  │  · error JSON seragam          │                                           · admin UI hanya  │
- │                                └──▶ OSRM publik (rute jalan kaki)            lewat SSH tunnel│
+ │                                ├──▶ OSRM publik (rute jalan kaki)            lewat SSH tunnel│
+ │                                └──▶ Open-Meteo (elevasi)                                     │
  └──────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -51,8 +54,15 @@ di-commit.
 POST /api/walk-plans/estimate
   → Cloudflare → cloudflared → gateway (cek rate limit)
   → core-service: cek X-API-Key → validasi body
-  → OSRM: hitung jalur jalan kaki (urutan koordinat lng,lat)
-  → domain: hitung kalori = MET 3,5 × berat (kg) × durasi (jam)
+  → OSRM: hitung jalur jalan kaki dan jarak (urutan koordinat lng,lat)
+  → domain: untuk walk/jog/run hitung durasi, pace, dan kalori
+  → response JSON
+
+POST /api/walk-plans/terrain
+  → … sama sampai validasi body
+  → OSRM: garis rute → ambil maksimal 100 titik merata
+  → Open-Meteo: ketinggian tiap titik (1 request)
+  → domain: total naik + turun per km → landai / sedang / berbukit
   → response JSON
 ```
 
@@ -62,25 +72,68 @@ POST /api/walk-plans/estimate
 
 ```
 core-service/src/
-  domain/            aturan bisnis murni: LatLng, RouteProvider, estimateCaloriesKcal, DomainError
-  application/       use case: estimateWalk
-  infrastructure/    adapter ke luar: OsrmRouteProvider (Anti-Corruption Layer ke OSRM)
+  domain/
+    walk.ts          LatLng, RouteProvider, batas jarak 0,2–15 km
+    activity.ts      profil aktivitas (kecepatan, MET), BMR, estimateActivity
+    terrain.ts       ElevationProvider, pickPoints, assessTerrain (ambang landai/berbukit)
+    errors.ts        DomainError
+  application/       use case: estimateWalk, assessRouteTerrain
+  infrastructure/    adapter ke luar (Anti-Corruption Layer):
+                     OsrmRouteProvider (OSRM), OpenMeteoElevationProvider (Open-Meteo)
   interfaces/http/   Express: routing, validasi request, API key, format error
 ```
 
-Lapisan `domain/` tidak bergantung pada Express, PocketBase, atau OSRM. OSRM dibungkus adapter
-(`OsrmRouteProvider`) yang menerjemahkan format OSRM (`lng,lat`, `distance`, `duration`) ke model kita
-(`{ lat, lng }`, `distanceM`, `durationMin`). Mesin rute bisa diganti tanpa mengubah domain.
+Lapisan `domain/` tidak bergantung pada Express, PocketBase, OSRM, atau Open-Meteo. Kedua layanan
+luar dibungkus adapter yang menerjemahkan format mereka ke model kita: OSRM (`lng,lat`, `distance`)
+menjadi `{ lat, lng }` dan `distanceM`, Open-Meteo (`latitude=a,b&longitude=x,y`) menjadi daftar
+ketinggian. Penyedia rute atau elevasi bisa diganti tanpa mengubah domain.
 
 Padanan istilah makalah DDD dengan kode:
 
 | Makalah | Kode |
 |---|---|
 | Rencana Jalan | `WalkPlan` |
-| Kalkulator Kalori | `estimateCaloriesKcal` |
+| Kalkulator Kalori | `estimateActivity`, `bmrKcalPerDay` |
+| Jenis Aktivitas | `ActivityProfile` (`walk`, `jog`, `run`) |
+| Penilaian Trek | `assessTerrain` |
 | Penyedia Rute | `RouteProvider` / `OsrmRouteProvider` |
+| Penyedia Elevasi | `ElevationProvider` / `OpenMeteoElevationProvider` |
 | Koordinat | `LatLng` |
 | Jalan Selesai (event) | `WalkCompleted` (direncanakan) |
+
+### Aturan perhitungan
+
+**Aktivitas** (Compendium of Physical Activities, Ainsworth dkk., 2011). Durasi = jarak ÷ kecepatan,
+pace = 60 ÷ kecepatan (menit/km).
+
+| Aktivitas | Kecepatan | Pace | MET |
+|---|---|---|---|
+| `walk` Jalan santai | 4,8 km/jam | 12,5 menit/km | 3,5 |
+| `jog` Lari pelan | 8,0 km/jam | 7,5 menit/km | 8,3 |
+| `run` Lari sedang | 9,7 km/jam | 6,2 menit/km | 9,8 |
+
+**Kalori** memakai *corrected MET*: MET dikalikan metabolisme istirahat orang itu sendiri.
+
+```
+BMR pria   = 10 × berat + 6,25 × tinggi − 5 × umur + 5      (Mifflin-St Jeor, kkal/hari)
+BMR wanita = 10 × berat + 6,25 × tinggi − 5 × umur − 161
+kalori     = MET × (BMR ÷ 24) × durasi (jam)
+```
+
+- `heightCm`, `ageYears`, `sex` opsional, tetapi dikirim **ketiganya atau tidak sama sekali**.
+- Tanpa data itu dipakai template **pria, 170 cm, 25 tahun** dengan berat asli
+  (`calorieMethod: "standard"`). Dengan data itu: `"personalized"`.
+- **Privasi:** data tubuh hanya dipakai untuk menghitung. Tidak disimpan dan tidak dicatat di log.
+
+**Rekomendasi trek.** Elevasi maksimal 100 titik rute (tersebar merata) diambil dari Open-Meteo.
+Naik-turun per km = (total naik + total turun) ÷ jarak km. Satu angka ini mencerminkan seberapa
+sering dan seberapa tinggi elevasi berubah dibanding jaraknya.
+
+| Level | Naik-turun per km | Direkomendasikan |
+|---|---|---|
+| `flat` Landai | ≤ 20 m | ✅ |
+| `moderate` Sedang | ≤ 40 m | ❌ |
+| `hilly` Berbukit | > 40 m | ❌ |
 
 ---
 
@@ -92,7 +145,9 @@ Buka di [editor.swagger.io](https://editor.swagger.io) untuk tampilan interaktif
 | Method | Endpoint | Auth | Fungsi | Status |
 |---|---|---|---|---|
 | GET | `/health` | – | Cek service dan database | ✅ Tersedia |
-| POST | `/walk-plans/estimate` | `X-API-Key` | Rute jalan kaki, jarak, durasi, dan estimasi kalori (tanpa menyimpan) | ✅ Tersedia |
+| GET | `/` | – | Daftar endpoint | ✅ Tersedia |
+| POST | `/walk-plans/estimate` | `X-API-Key` | Rute, jarak, dan durasi, pace, kalori untuk jalan santai, lari pelan, lari sedang (tanpa menyimpan) | ✅ Tersedia |
+| POST | `/walk-plans/terrain` | `X-API-Key` | Rekomendasi trek: landai, sedang, atau berbukit, dari data elevasi | ✅ Tersedia |
 | POST | `/auth/register` | – | Daftar akun | 🔨 Dalam pengembangan |
 | POST | `/auth/login` | – | Masuk, dapat JWT | 🔨 Dalam pengembangan |
 | GET / PATCH | `/me` | JWT | Profil pengguna | 🔨 Dalam pengembangan |
@@ -131,6 +186,7 @@ Format error selalu sama, baik dari gateway maupun dari core-service:
 | 422 | `ROUTE_NOT_FOUND` | Tidak ada jalur jalan kaki, atau jarak di luar 0,2–15 km |
 | 429 | `TOO_MANY_REQUESTS` | Melebihi batas pemanggilan |
 | 503 | `ROUTING_UNAVAILABLE` | Mesin rute (OSRM) sedang tidak bisa dihubungi |
+| 503 | `ELEVATION_UNAVAILABLE` | Layanan elevasi (Open-Meteo) sedang tidak bisa dihubungi. Hanya di `/walk-plans/terrain` |
 | 500 | `INTERNAL_ERROR` | Kesalahan di server |
 
 ---
@@ -147,7 +203,7 @@ curl -i https://inggrisbng2.stei.site/api/health
 { "status": "ok", "service": "fullyfilled-core", "database": "ok", "time": "2026-11-23T08:00:00.000Z" }
 ```
 
-### Estimasi rute dan kalori
+### Estimasi rute, pace, dan kalori
 
 ```bash
 curl -X POST https://inggrisbng2.stei.site/api/walk-plans/estimate \
@@ -163,17 +219,54 @@ curl -X POST https://inggrisbng2.stei.site/api/walk-plans/estimate \
 ```json
 {
   "distanceM": 2258,
-  "durationMin": 30,
-  "estimatedCaloriesKcal": 119,
+  "durationMin": 28,
+  "estimatedCaloriesKcal": 111,
+  "calorieMethod": "standard",
+  "activities": [
+    { "activity": "walk", "label": "Jalan santai", "speedKmh": 4.8, "paceMinPerKm": 12.5, "durationMin": 28, "caloriesKcal": 111 },
+    { "activity": "jog",  "label": "Lari pelan",   "speedKmh": 8,   "paceMinPerKm": 7.5,  "durationMin": 17, "caloriesKcal": 158 },
+    { "activity": "run",  "label": "Lari sedang",  "speedKmh": 9.7, "paceMinPerKm": 6.2,  "durationMin": 14, "caloriesKcal": 154 }
+  ],
   "route": {
     "provider": "osrm",
-    "geometry": { "type": "LineString", "coordinates": [[107.6098, -6.8915], "…", [107.6186, -6.9022]] }
+    "geometry": { "type": "LineString", "coordinates": [[107.609759, -6.891502], "…", [107.618599, -6.902237]] }
   }
 }
 ```
 
-`route.geometry` memakai format **GeoJSON** (urutan `[lng, lat]`), jadi bisa langsung digambar di
-peta. Semua field lain memakai `{ "lat", "lng" }`.
+- `route.geometry` memakai format **GeoJSON** (urutan `[lng, lat]`), jadi bisa langsung digambar di
+  peta. Semua field lain memakai `{ "lat", "lng" }`.
+- `durationMin` dan `estimatedCaloriesKcal` di level atas sama dengan nilai `walk`, dipertahankan
+  untuk klien versi lama.
+- Kalori personal: tambahkan `"heightCm": 160, "ageYears": 21, "sex": "female"`. Hasilnya
+  `calorieMethod: "personalized"` dengan kalori walk/jog/run 97/138/134.
+
+### Rekomendasi trek
+
+```bash
+curl -X POST https://inggrisbng2.stei.site/api/walk-plans/terrain \
+  -H "Content-Type: application/json" \
+  -H "X-API-Key: <API_KEY_KELOMPOKMU>" \
+  -d '{ "origin": { "lat": -6.9218, "lng": 107.6070 }, "destination": { "lat": -6.9175, "lng": 107.6095 } }'
+```
+
+```json
+{
+  "distanceM": 845,
+  "terrain": {
+    "level": "flat",
+    "label": "Landai",
+    "recommended": true,
+    "elevationGainM": 8,
+    "elevationLossM": 4,
+    "elevationChangePerKm": 14.2,
+    "source": "open-meteo"
+  }
+}
+```
+
+Contoh lain di Bandung: rute contoh estimasi di atas bernilai 23,9 m/km (`moderate`), dan rute naik ke
+arah Dago atas sekitar 85 m/km (`hilly`).
 
 Contoh error validasi:
 
@@ -215,6 +308,19 @@ memakai DNS itu (`/etc/docker/daemon.json`) dan unduhan PocketBase di Dockerfile
 |---|---|---|---|
 | Kami memakai | Kelompok Salma | Peta dan tempat (taman, tempat olahraga) | Menunggu kontrak API |
 | Kami memakai | Kelompok Dani | Info gizi bahan makanan | Menunggu kontrak API |
-| Kami menyediakan | Semua kelompok | `POST /walk-plans/estimate`: rute jalan kaki + kalori | ✅ Tersedia |
+| Kami menyediakan | Semua kelompok | `POST /walk-plans/estimate`: rute, pace, dan kalori jalan/lari | ✅ Tersedia |
+| Kami menyediakan | Semua kelompok | `POST /walk-plans/terrain`: rekomendasi trek dari elevasi | ✅ Tersedia |
 
 Kesepakatan (endpoint, format data, batas pemanggilan, kontak) dicatat di sini setelah disepakati.
+
+---
+
+## 8. Atribusi data
+
+- Rute jalan kaki: [OSRM](https://project-osrm.org) di `routing.openstreetmap.de`, data
+  © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) (ODbL).
+- Elevasi: [Open-Meteo.com](https://open-meteo.com) Elevation API (Copernicus DEM GLO-90),
+  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- Nilai MET: Ainsworth BE dkk. (2011), *Compendium of Physical Activities*, Medicine & Science in
+  Sports & Exercise 43(8).
+- Rumus BMR: Mifflin MD, St Jeor ST dkk. (1990), American Journal of Clinical Nutrition 51(2).

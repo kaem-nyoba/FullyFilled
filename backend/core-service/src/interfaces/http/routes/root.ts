@@ -20,6 +20,12 @@ rootRouter.get("/", (_req, res) => {
         auth: "X-API-Key",
         description: "Rute jalan kaki, jarak, durasi, dan estimasi kalori",
       },
+      {
+        method: "POST",
+        path: "/api/walk-plans/terrain",
+        auth: "X-API-Key",
+        description: "Rekomendasi trek: landai atau berbukit, dari data elevasi",
+      },
     ],
   });
 });

@@ -4,7 +4,10 @@ info:
   version: 0.1.0
   description: |
     Core service FullyFilled: rencana jalan sehat menuju target berat badan.
-    Menghitung rute jalan kaki (lewat OSRM), estimasi kalori, dan progres target harian.
+    Menghitung rute jalan kaki (lewat OSRM), durasi, pace, dan kalori untuk jalan santai, lari pelan,
+    dan lari sedang, rekomendasi trek dari elevasi (lewat Open-Meteo), dan progres target harian.
+
+    **Atribusi data:** rute © OpenStreetMap contributors (lewat OSRM); elevasi dari Open-Meteo.com (CC BY 4.0).
 
     **Konvensi**
     - Nama field dan kode error memakai bahasa Inggris (camelCase untuk field, UPPER_SNAKE_CASE untuk kode error).
@@ -180,22 +183,49 @@ paths:
   /walk-plans/estimate:
     post:
       tags: [Walk plans]
-      summary: Hitung rute jalan kaki dan kalori tanpa menyimpan (untuk kelompok lain)
+      summary: Rute, jarak, dan estimasi jalan santai, lari pelan, lari sedang (tanpa menyimpan)
       description: |
         Endpoint utama untuk integrasi kelompok lain. Tidak butuh akun pengguna, cukup `X-API-Key`.
-        Juga boleh dipanggil dengan JWT pengguna; bila `weightKg` dikosongkan, berat dari profil dipakai.
+
+        Rute dan jarak berasal dari OSRM. Durasi, pace, dan kalori dihitung oleh domain FullyFilled
+        untuk tiga aktivitas (Compendium of Physical Activities, Ainsworth dkk., 2011):
+
+        | Aktivitas | Kecepatan | MET |
+        |---|---|---|
+        | `walk` Jalan santai | 4,8 km/jam | 3,5 |
+        | `jog` Lari pelan | 8,0 km/jam | 8,3 |
+        | `run` Lari sedang | 9,7 km/jam | 9,8 |
+
+        Kalori = MET × (BMR ÷ 24) × durasi (jam). BMR memakai rumus Mifflin-St Jeor.
+        `heightCm`, `ageYears`, dan `sex` opsional, tetapi harus dikirim ketiganya atau tidak sama sekali.
+        Bila tidak dikirim, dipakai template pria, 170 cm, 25 tahun (`calorieMethod: standard`).
+        Data tubuh hanya dipakai untuk menghitung, tidak disimpan dan tidak dicatat di log.
+
+        `durationMin` dan `estimatedCaloriesKcal` di level atas sama dengan nilai `walk` dan dipertahankan
+        untuk klien versi lama.
       security:
         - ApiKeyAuth: []
-        - BearerAuth: []
       requestBody:
         required: true
         content:
           application/json:
             schema: { $ref: '#/components/schemas/EstimateRequest' }
-            example:
-              origin: { lat: -6.8915, lng: 107.6098 }
-              destination: { lat: -6.9025, lng: 107.6186 }
-              weightKg: 68
+            examples:
+              standard:
+                summary: Tanpa data tubuh (template)
+                value:
+                  origin: { lat: -6.8915, lng: 107.6098 }
+                  destination: { lat: -6.9025, lng: 107.6186 }
+                  weightKg: 68
+              personalized:
+                summary: Dengan data tubuh
+                value:
+                  origin: { lat: -6.8915, lng: 107.6098 }
+                  destination: { lat: -6.9025, lng: 107.6186 }
+                  weightKg: 68
+                  heightCm: 160
+                  ageYears: 21
+                  sex: female
       responses:
         '200':
           description: Hasil perhitungan
@@ -207,6 +237,55 @@ paths:
         '422': { $ref: '#/components/responses/RouteNotFound' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
         '503': { $ref: '#/components/responses/RoutingUnavailable' }
+
+  /walk-plans/terrain:
+    post:
+      tags: [Walk plans]
+      summary: Rekomendasi trek dari elevasi (landai atau berbukit)
+      description: |
+        Menilai apakah rute jalan kaki cocok dijadikan trek. Elevasi titik-titik rute (maksimal 100 titik,
+        tersebar merata) diambil dari Open-Meteo Elevation API (Copernicus DEM, CC BY 4.0).
+
+        `elevationChangePerKm` = (total naik + total turun) ÷ jarak (km).
+
+        | `level` | Naik-turun per km | `recommended` |
+        |---|---|---|
+        | `flat` Landai | ≤ 20 m | true |
+        | `moderate` Sedang | ≤ 40 m | false |
+        | `hilly` Berbukit | > 40 m | false |
+
+        Bila layanan elevasi tidak tersedia, endpoint ini menjawab `503 ELEVATION_UNAVAILABLE`.
+        Endpoint `/walk-plans/estimate` tidak terpengaruh.
+      security:
+        - ApiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TerrainRequest' }
+            example:
+              origin: { lat: -6.9218, lng: 107.6070 }
+              destination: { lat: -6.9175, lng: 107.6095 }
+      responses:
+        '200':
+          description: Penilaian trek
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TerrainResult' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '422': { $ref: '#/components/responses/RouteNotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '503':
+          description: Mesin rute (OSRM) atau layanan elevasi sedang tidak bisa dihubungi
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              examples:
+                routing:
+                  value: { error: { code: ROUTING_UNAVAILABLE, message: Layanan rute sedang sibuk, coba lagi nanti. } }
+                elevation:
+                  value: { error: { code: ELEVATION_UNAVAILABLE, message: Layanan elevasi sedang tidak bisa dihubungi, coba lagi nanti. } }
 
   /walk-plans:
     post:
@@ -395,6 +474,7 @@ components:
                 - WALK_PLAN_ALREADY_COMPLETED
                 - ROUTE_NOT_FOUND
                 - ROUTING_UNAVAILABLE
+                - ELEVATION_UNAVAILABLE
                 - TOO_MANY_REQUESTS
                 - INTERNAL_ERROR
             message:
@@ -485,15 +565,52 @@ components:
 
     EstimateRequest:
       type: object
+      required: [origin, destination, weightKg]
+      description: '`heightCm`, `ageYears`, dan `sex` dikirim ketiganya atau tidak sama sekali.'
+      properties:
+        origin: { $ref: '#/components/schemas/LatLng' }
+        destination: { $ref: '#/components/schemas/LatLng' }
+        weightKg: { type: number, minimum: 20, maximum: 300, description: Berat badan pengguna (kg). }
+        heightCm: { type: number, minimum: 100, maximum: 250, description: Opsional. Tinggi badan (cm). }
+        ageYears: { type: number, minimum: 13, maximum: 100, description: Opsional. Umur (tahun). }
+        sex: { type: string, enum: [male, female], description: Opsional. Jenis kelamin untuk rumus BMR. }
+
+    TerrainRequest:
+      type: object
       required: [origin, destination]
       properties:
         origin: { $ref: '#/components/schemas/LatLng' }
         destination: { $ref: '#/components/schemas/LatLng' }
-        weightKg:
-          type: number
-          minimum: 20
-          maximum: 300
-          description: Wajib bila memakai X-API-Key. Bila memakai JWT dan dikosongkan, diambil dari profil.
+
+    ActivityEstimate:
+      type: object
+      required: [activity, label, speedKmh, paceMinPerKm, durationMin, caloriesKcal]
+      properties:
+        activity: { type: string, enum: [walk, jog, run] }
+        label: { type: string, example: Jalan santai }
+        speedKmh: { type: number, example: 4.8 }
+        paceMinPerKm: { type: number, description: Menit per km., example: 12.5 }
+        durationMin: { type: integer, example: 28 }
+        caloriesKcal: { type: integer, example: 111 }
+
+    Terrain:
+      type: object
+      required: [level, label, recommended, elevationGainM, elevationLossM, elevationChangePerKm, source]
+      properties:
+        level: { type: string, enum: [flat, moderate, hilly] }
+        label: { type: string, enum: [Landai, Sedang, Berbukit] }
+        recommended: { type: boolean, description: True hanya untuk rute landai. }
+        elevationGainM: { type: integer, description: Total naik (meter)., example: 8 }
+        elevationLossM: { type: integer, description: Total turun (meter)., example: 4 }
+        elevationChangePerKm: { type: number, description: (Naik + turun) ÷ jarak km., example: 14.2 }
+        source: { type: string, enum: [open-meteo], description: 'Sumber elevasi: Open-Meteo.com (CC BY 4.0).' }
+
+    TerrainResult:
+      type: object
+      required: [distanceM, terrain]
+      properties:
+        distanceM: { type: integer, example: 845 }
+        terrain: { $ref: '#/components/schemas/Terrain' }
 
     Route:
       type: object
@@ -516,14 +633,19 @@ components:
 
     Estimate:
       type: object
-      required: [distanceM, durationMin, estimatedCaloriesKcal, route]
+      required: [distanceM, durationMin, estimatedCaloriesKcal, calorieMethod, activities, route]
       properties:
         distanceM: { type: integer, example: 2258 }
-        durationMin: { type: integer, example: 30 }
-        estimatedCaloriesKcal:
-          type: integer
-          example: 119
-          description: 'MET jalan santai (3,5) × berat (kg) × durasi (jam), dibulatkan.'
+        durationMin: { type: integer, description: Sama dengan durasi `walk`., example: 28 }
+        estimatedCaloriesKcal: { type: integer, description: Sama dengan kalori `walk`., example: 111 }
+        calorieMethod:
+          type: string
+          enum: [standard, personalized]
+          description: '`personalized` bila data tubuh dikirim, `standard` bila memakai template.'
+        activities:
+          type: array
+          description: Urutan tetap walk, jog, run.
+          items: { $ref: '#/components/schemas/ActivityEstimate' }
         route: { $ref: '#/components/schemas/Route' }
 
     CreateWalkPlanRequest:

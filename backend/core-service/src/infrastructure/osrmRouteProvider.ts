@@ -30,7 +30,7 @@ export class OsrmRouteProvider implements RouteProvider {
     const body = (await res.json().catch(() => null)) as OsrmResponse | null;
     if (body?.code === "Ok" && body.routes?.[0]) {
       const route = body.routes[0];
-      return { distanceM: route.distance, durationSec: route.duration, geometry: route.geometry };
+      return { distanceM: route.distance, geometry: route.geometry };
     }
     if (body?.code === "NoRoute" || body?.code === "NoSegment") return null;
     throw new DomainError("ROUTING_UNAVAILABLE", "Layanan rute sedang sibuk, coba lagi nanti.");

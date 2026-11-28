@@ -15,6 +15,7 @@ const DOMAIN_STATUS: Record<DomainErrorCode, number> = {
   VALIDATION_ERROR: 400,
   ROUTE_NOT_FOUND: 422,
   ROUTING_UNAVAILABLE: 503,
+  ELEVATION_UNAVAILABLE: 503,
 };
 
 export const notFound: RequestHandler = (_req, _res, next) => {

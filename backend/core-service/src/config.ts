@@ -20,5 +20,6 @@ export const config = {
   port: Number(process.env.PORT ?? 3000),
   pbUrl: priority("PB_URL", "http://localhost:8090"),
   osrmBaseUrl: priority("OSRM_BASE_URL", "https://routing.openstreetmap.de/routed-foot"),
+  elevationBaseUrl: priority("ELEVATION_BASE_URL", "https://api.open-meteo.com"),
   apiKeys: parseApiKeys(process.env.API_KEYS),
 };

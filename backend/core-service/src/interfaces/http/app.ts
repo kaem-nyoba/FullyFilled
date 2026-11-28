@@ -14,8 +14,6 @@ export function App() {
   app.use("/api", rootRouter);
   app.use("/api", healthRouter);
   app.use("/api", walkPlansRouter);
-  app.use("/api", healthRouter);
-  app.use("/api", walkPlansRouter);
 
   app.use(notFound);
   app.use(errorHandler);

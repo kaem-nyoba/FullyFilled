@@ -11,7 +11,7 @@ healthRouter.get("/health", async (_req, res) => {
     });
     if (r.ok) database = "ok";
   } catch {
-    // PocketBase tidak terjangkau: biarkan status "gagal"
+    // PocketBase tidak terjangkau: biarkan status "down"
   }
 
   const healthy = database === "ok";
