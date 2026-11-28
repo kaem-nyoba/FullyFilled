@@ -1,30 +1,44 @@
 /**
- * Design tokens dari Figma "FullyFilled v2 – Ceria".
- * Nilai warna diambil dari variabel Figma; radius/spacing dari komponen.
+ * Design token dari Figma, koleksi "FullyFilled Tokens". Penamaan mengikuti pola shadcn/ui.
  */
 
 export const colors = {
-  bg: '#fff9ee',
-  surface: '#ffffff',
-  border: '#efe5d1',
-  borderEdge: '#e2d5bb',
-  text: '#1e2a22',
-  muted: '#5e6a61',
-  primary: '#18924a',
-  primaryEdge: '#0e6a33',
-  primarySoft: '#e4f5e8',
-  onPrimary: '#ffffff',
-  accent: '#ffc93c',
-  accentSoft: '#fff2c7',
-  accentText: '#7a5300',
-  orange: '#e8741c',
-  orangeSoft: '#ffe6d3',
-  error: '#d53c3c',
-  errorSoft: '#fde4e1',
-  scrim: 'rgba(30, 42, 34, 0.45)',
-  primaryFocusRing: 'rgba(24, 146, 74, 0.18)',
-  errorFocusRing: 'rgba(213, 60, 60, 0.15)',
+  background: '#FFFFFF',
+  foreground: '#0F2318',
+  primary: '#15803D',
+  primaryForeground: '#FFFFFF',
+  primaryBright: '#22C55E',
+  primaryDeep: '#0B5D2E',
+  primarySoft: '#D5F3DF',
+  secondaryForeground: '#14532D',
+  mint: '#BBF7D0',
+  lime: '#D9F99D',
+  muted: '#F3F6F4',
+  mutedForeground: '#52665A',
+  accent: '#FF7A59',
+  accentForeground: '#4A1505',
+  accentSoft: '#FFEAE3',
+  sunForeground: '#5C3D00',
+  sunSoft: '#FFF4D1',
+  skyForeground: '#07435A',
+  skySoft: '#E2F5FD',
+  destructive: '#C9333A',
+  border: '#DDEBE1',
+  input: '#CFE2D5',
+  ring: '#22C55E',
+  scrim: 'rgba(8, 31, 18, 0.34)',
 } as const;
+
+export type Tone = 'primary' | 'sun' | 'sky' | 'accent' | 'muted';
+
+/** Pasangan latar dan teks untuk badge, ubin ikon, dan kartu menu. */
+export const tones: Record<Tone, { bg: string; fg: string }> = {
+  primary: { bg: colors.primarySoft, fg: colors.secondaryForeground },
+  sun: { bg: colors.sunSoft, fg: colors.sunForeground },
+  sky: { bg: colors.skySoft, fg: colors.skyForeground },
+  accent: { bg: colors.accentSoft, fg: colors.accentForeground },
+  muted: { bg: colors.muted, fg: colors.mutedForeground },
+};
 
 export const fonts = {
   brandBold: 'Baloo2_700Bold',
@@ -32,66 +46,57 @@ export const fonts = {
   semiBold: 'Nunito_600SemiBold',
   bold: 'Nunito_700Bold',
   extraBold: 'Nunito_800ExtraBold',
-  black: 'Nunito_900Black',
 } as const;
 
-export const radius = {
-  sm: 12,
-  md: 16,
-  lg: 20,
-  xl: 24,
-  pill: 22,
-  round: 999,
+export const radius = { sm: 12, md: 16, lg: 22, xl: 28, full: 999 } as const;
+
+export const shadows = {
+  soft: '0 8px 24px rgba(11, 93, 46, 0.08)',
+  glow: '0 10px 22px rgba(21, 128, 61, 0.30)',
+  floating: '0 14px 34px rgba(11, 93, 46, 0.16)',
 } as const;
 
-export const spacing = {
-  xxs: 2,
-  xs: 4,
-  sm: 8,
-  md: 12,
-  lg: 16,
-  xl: 20,
-  xxl: 24,
-  screen: 24,
+/** Gradasi latar. `soft` untuk semua halaman, `auth` hanya untuk kenalan, masuk, dan daftar. */
+export const gradients = {
+  soft: {
+    colors: ['#DAF6E3', '#EFFBF3', '#FFFFFF'],
+    locations: [0, 0.2, 0.42],
+  },
+  auth: {
+    colors: ['#BFF0CF', '#EAFBF0', '#FFFFFF', '#D6F7E0'],
+    locations: [0, 0.38, 0.68, 1],
+  },
+  primary: ['#168B41', '#0B5D2E'],
+  hero: ['#22C55E', '#0B5D2E'],
+  recipe: ['#E9FBEF', '#FFF4D1'],
 } as const;
 
-/** Tinggi bottom nav di Figma: 92 (56 konten + 8 atas + 26 bawah + border). */
-export const BOTTOM_NAV_HEIGHT = 92;
+/** Tinggi area header (di bawah safe area) dan ruang kosong agar konten tidak tertutup dock. */
+export const HEADER_HEIGHT = 62;
+export const DOCK_SPACE = 112;
 
 export type TextVariant =
-  | 'brand'
   | 'display'
-  | 'title'
-  | 'heading'
-  | 'cardTitle'
+  | 'h1'
+  | 'pageTitle'
+  | 'h3'
   | 'body'
   | 'bodyStrong'
   | 'label'
   | 'caption'
-  | 'captionStrong'
-  | 'small'
-  | 'metric'
-  | 'metricSmall';
+  | 'metric';
 
-type TextStyleDef = {
-  fontFamily: string;
-  fontSize: number;
-  lineHeight: number;
-  letterSpacing?: number;
-};
-
-export const textStyles: Record<TextVariant, TextStyleDef> = {
-  brand: { fontFamily: fonts.brandExtraBold, fontSize: 24, lineHeight: 24, letterSpacing: -0.24 },
-  display: { fontFamily: fonts.brandExtraBold, fontSize: 30, lineHeight: 36, letterSpacing: -0.3 },
-  title: { fontFamily: fonts.brandExtraBold, fontSize: 28, lineHeight: 34, letterSpacing: -0.28 },
-  heading: { fontFamily: fonts.brandExtraBold, fontSize: 24, lineHeight: 28, letterSpacing: -0.24 },
-  cardTitle: { fontFamily: fonts.brandBold, fontSize: 19, lineHeight: 22, letterSpacing: -0.1 },
-  body: { fontFamily: fonts.semiBold, fontSize: 15, lineHeight: 21 },
-  bodyStrong: { fontFamily: fonts.bold, fontSize: 15, lineHeight: 21 },
-  label: { fontFamily: fonts.extraBold, fontSize: 15, lineHeight: 18 },
-  caption: { fontFamily: fonts.bold, fontSize: 14, lineHeight: 19 },
-  captionStrong: { fontFamily: fonts.extraBold, fontSize: 14, lineHeight: 19 },
-  small: { fontFamily: fonts.bold, fontSize: 12, lineHeight: 14, letterSpacing: 0.06 },
-  metric: { fontFamily: fonts.black, fontSize: 30, lineHeight: 33, letterSpacing: -0.45 },
-  metricSmall: { fontFamily: fonts.black, fontSize: 24, lineHeight: 26, letterSpacing: -0.24 },
+export const textStyles: Record<
+  TextVariant,
+  { fontFamily: string; fontSize: number; lineHeight: number }
+> = {
+  display: { fontFamily: fonts.brandExtraBold, fontSize: 30, lineHeight: 36 },
+  h1: { fontFamily: fonts.brandExtraBold, fontSize: 25, lineHeight: 30 },
+  pageTitle: { fontFamily: fonts.brandBold, fontSize: 19, lineHeight: 25 },
+  h3: { fontFamily: fonts.brandBold, fontSize: 18, lineHeight: 23 },
+  body: { fontFamily: fonts.semiBold, fontSize: 15, lineHeight: 22 },
+  bodyStrong: { fontFamily: fonts.extraBold, fontSize: 15, lineHeight: 20 },
+  label: { fontFamily: fonts.extraBold, fontSize: 13, lineHeight: 18 },
+  caption: { fontFamily: fonts.bold, fontSize: 12, lineHeight: 17 },
+  metric: { fontFamily: fonts.brandExtraBold, fontSize: 23, lineHeight: 28 },
 };

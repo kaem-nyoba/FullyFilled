@@ -1,9 +1,9 @@
-import { NyamPlaceholder } from '@/components/nyam/nyam-placeholder';
+import { NyamRig } from '@/components/nyam/nyam-rig';
 
 /**
  * Nyam, maskot FullyFilled. Titik masuk tunggal untuk semua layar.
- * Untuk beralih ke Rive, ganti implementasi ini dengan renderer Rive (lihat docs/nyam-animation.md).
+ * Untuk beralih ke file .riv, ganti ekspor ini (lihat docs/nyam-animation.md).
  */
-export const Nyam = NyamPlaceholder;
+export const Nyam = NyamRig;
 
-export type { NyamMood, NyamProps, NyamSize } from '@/components/nyam/types';
+export type { NyamMood, NyamProps } from '@/components/nyam/types';

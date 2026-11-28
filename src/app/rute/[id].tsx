@@ -4,23 +4,34 @@ import {
   Clock,
   CornerUpRight,
   Flag,
+  Flame,
+  Heart,
   Route as RouteIcon,
   type LucideIcon,
 } from 'lucide-react-native';
-import { Alert, View } from 'react-native';
+import { View } from 'react-native';
 
+import {
+  ListRow,
+  NyamHeadline,
+  NyamSays,
+  SectionTitle,
+  StatRow,
+  type Stat,
+} from '@/components/blocks';
+import { MapCard } from '@/components/map-card';
 import { Nyam } from '@/components/nyam';
-import { RouteMap } from '@/components/route-map';
 import { Screen } from '@/components/screen';
 import { Skeleton } from '@/components/skeleton';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
-import { IconButton } from '@/components/ui/icon-button';
+import { Card, cardSurface } from '@/components/ui/card';
 import { Text } from '@/components/ui/text';
-import { colors, fonts, radius } from '@/constants/theme';
+import { colors, radius } from '@/constants/theme';
 import { findPlaceById, formatDistance } from '@/data/places';
 import { useRoute } from '@/hooks/use-route';
 import type { RouteStepKind } from '@/services/route-service';
+import { useAppState } from '@/state/app-state';
+import { notify } from '@/utils/dialog';
 
 const STEP_ICONS: Record<RouteStepKind, LucideIcon> = {
   straight: ArrowUp,
@@ -28,215 +39,145 @@ const STEP_ICONS: Record<RouteStepKind, LucideIcon> = {
   arrive: Flag,
 };
 
-function StatTile({
-  icon: Icon,
-  label,
-  value,
-  bg,
-  fg,
-}: {
-  icon: LucideIcon;
-  label: string;
-  value?: string;
-  bg: string;
-  fg: string;
-}) {
-  return (
-    <View
-      style={{
-        flex: 1,
-        gap: 8,
-        padding: 14,
-        borderRadius: radius.lg,
-        borderWidth: value ? 0 : 2,
-        borderColor: colors.border,
-        backgroundColor: value ? bg : colors.surface,
-      }}
-    >
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-        <Icon color={value ? fg : colors.muted} size={16} strokeWidth={2.4} />
-        <Text color={value ? fg : colors.muted} variant="small">
-          {label}
-        </Text>
-      </View>
-      {value ? (
-        <Text color={fg} variant="metric" style={{ fontSize: 26, lineHeight: 31 }}>
-          {value}
-        </Text>
-      ) : (
-        <Skeleton height={26} radius={8} width={90} />
-      )}
-    </View>
-  );
-}
-
 export default function RouteScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
+  const { favorites, toggleFavorite } = useAppState();
   const place = findPlaceById(id);
   const { state, retry } = useRoute(id);
+  const saved = favorites.places.includes(id);
 
-  const title = place ? `Rute ke ${place.name}` : 'Rute';
-  const address = place?.address ?? '';
+  const backToList = () => (router.canGoBack() ? router.back() : router.replace('/sekitar'));
 
-  const header = (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-      <IconButton icon="back" onPress={() => router.back()} testID="back" />
-      <View style={{ flex: 1 }}>
-        <Text style={{ fontFamily: fonts.brandExtraBold, fontSize: 20, lineHeight: 25 }}>
-          {title}
-        </Text>
-        <Text
-          color={colors.muted}
-          variant="small"
-          style={{ fontFamily: fonts.semiBold, fontSize: 13 }}
-        >
-          {address}
-        </Text>
-      </View>
+  const heading = (
+    <View style={{ gap: 2 }}>
+      <Text accessibilityRole="header" center variant="h1">
+        {place ? `Rute ke ${place.name}` : 'Rute'}
+      </Text>
+      <Text center color={colors.mutedForeground} variant="caption">
+        {place?.address ?? ''}
+      </Text>
     </View>
   );
 
   if (state.status === 'error') {
     return (
       <Screen
+        back
         footer={
           <>
             <Button label="Coba lagi" onPress={retry} testID="retry" />
-            <Button label="Kembali ke daftar" onPress={() => router.back()} variant="secondary" />
+            <Button label="Kembali ke daftar" onPress={backToList} variant="white" />
           </>
         }
-        footerInset
         testID="route-error"
+        title="Rute"
       >
-        {header}
-        <View style={{ alignItems: 'center', gap: 10, paddingTop: 24 }}>
-          <Nyam mood="sad" size="md" />
-          <Text style={{ textAlign: 'center' }} variant="heading">
-            Rutenya belum ketemu
-          </Text>
-          <Text color={colors.muted} style={{ textAlign: 'center' }} variant="body">
-            Layanan rute lagi nggak merespons. Cek koneksimu, lalu coba lagi ya.
-          </Text>
-        </View>
+        {heading}
+        <NyamHeadline message={state.message} mood="sad" title="Rutenya belum ketemu" />
       </Screen>
     );
   }
 
-  const loading = state.status === 'loading';
-  const route = state.status === 'ready' ? state.route : null;
+  if (state.status === 'loading') {
+    return (
+      <Screen
+        back
+        footer={<Button disabled label="Mulai jalan" variant="soft" />}
+        testID="route-loading"
+        title="Rute"
+      >
+        {heading}
+        <Card style={{ alignItems: 'center', gap: 4 }}>
+          <Nyam mood="run" width={236} />
+          <Text center variant="h1">
+            Lagi cari rute…
+          </Text>
+          <Text center color={colors.mutedForeground}>
+            Aku cek jalan kaki paling nyaman.
+          </Text>
+        </Card>
+        {[0, 1, 2].map((key) => (
+          <View
+            key={key}
+            style={[
+              cardSurface,
+              {
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 12,
+                padding: 14,
+                borderRadius: radius.lg,
+              },
+            ]}
+          >
+            <Skeleton height={32} radius={16} width={32} />
+            <Skeleton height={12} radius={6} width={180} />
+          </View>
+        ))}
+      </Screen>
+    );
+  }
+
+  const { route } = state;
+  const stats: Stat[] = [
+    {
+      label: 'Jarak rute',
+      value: formatDistance(route.distanceMeters),
+      icon: RouteIcon,
+      tone: 'primary',
+    },
+    { label: 'Jalan kaki', value: `±${route.minutes} mnt`, icon: Clock, tone: 'sun' },
+  ];
+  if (route.caloriesKcal !== undefined) {
+    stats.push({
+      label: 'Kalori',
+      value: `${Math.round(route.caloriesKcal)} kkal`,
+      icon: Flame,
+      tone: 'accent',
+    });
+  }
 
   return (
     <Screen
+      back
       footer={
         <Button
-          disabled={loading}
           label="Mulai jalan"
           onPress={() =>
-            Alert.alert(
-              'Selamat jalan!',
-              'Panduan langkah demi langkah belum tersedia di versi ini.',
-            )
+            notify('Selamat jalan!', 'Panduan langkah demi langkah belum tersedia di versi ini.')
           }
           testID="start-walking"
         />
       }
-      footerInset
-      testID={loading ? 'route-loading' : 'route-ready'}
+      right={{
+        icon: Heart,
+        filled: saved,
+        label: saved ? 'Hapus dari favorit' : 'Simpan ke favorit',
+        onPress: () => toggleFavorite('places', id),
+        testID: 'toggle-favorite',
+      }}
+      testID="route-ready"
+      title="Rute"
     >
-      {header}
-
-      {loading ? (
-        <Card style={{ alignItems: 'center', gap: 4, paddingVertical: 18 }}>
-          <Nyam mood="walk" size="sm" />
-          <Text variant="cardTitle" style={{ fontSize: 20 }}>
-            Lagi cari rute…
-          </Text>
-          <Text color={colors.muted} variant="caption">
-            Aku cek jalan kaki paling nyaman.
-          </Text>
-        </Card>
-      ) : (
-        <View style={{ aspectRatio: 342 / 210, borderRadius: radius.xl - 4, overflow: 'hidden' }}>
-          <RouteMap />
-        </View>
-      )}
-
-      <View style={{ flexDirection: 'row', gap: 12 }}>
-        <StatTile
-          bg={colors.primarySoft}
-          fg={colors.primaryEdge}
-          icon={RouteIcon}
-          label="Jarak rute"
-          value={route ? formatDistance(route.distanceMeters) : undefined}
+      {heading}
+      <MapCard height={220} label={route.destinationName} />
+      <StatRow stats={stats} />
+      <SectionTitle action={`${route.steps.length} langkah`} title="Petunjuk jalan" />
+      {route.steps.map((step) => (
+        <ListRow
+          icon={STEP_ICONS[step.kind]}
+          key={step.id}
+          subtitle={formatDistance(step.distanceMeters)}
+          title={step.instruction}
+          tone={step.kind === 'arrive' ? 'accent' : 'primary'}
         />
-        <StatTile
-          bg={colors.orangeSoft}
-          fg="#8a3f06"
-          icon={Clock}
-          label="Jalan kaki"
-          value={route ? `±${route.minutes} mnt` : undefined}
-        />
-      </View>
-
-      <View style={{ gap: 8 }}>
-        {route
-          ? route.steps.map((step) => {
-              const Icon = STEP_ICONS[step.kind];
-              return (
-                <View
-                  key={step.id}
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: 12,
-                    padding: 12,
-                    borderRadius: radius.md,
-                    borderWidth: 2,
-                    borderColor: colors.border,
-                    backgroundColor: colors.surface,
-                  }}
-                >
-                  <View
-                    style={{
-                      width: 32,
-                      height: 32,
-                      borderRadius: 16,
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      backgroundColor: colors.primarySoft,
-                    }}
-                  >
-                    <Icon color={colors.primary} size={18} strokeWidth={2.4} />
-                  </View>
-                  <Text style={{ flex: 1 }} variant="bodyStrong">
-                    {step.instruction}
-                  </Text>
-                  <Text color={colors.muted} variant="small">
-                    {formatDistance(step.distanceMeters)}
-                  </Text>
-                </View>
-              );
-            })
-          : [0, 1, 2].map((key) => (
-              <View
-                key={key}
-                style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: 12,
-                  padding: 12,
-                  borderRadius: radius.md,
-                  borderWidth: 2,
-                  borderColor: colors.border,
-                  backgroundColor: colors.surface,
-                }}
-              >
-                <Skeleton height={32} radius={16} width={32} />
-                <Skeleton height={12} radius={6} width={150} />
-              </View>
-            ))}
-      </View>
+      ))}
+      <NyamSays
+        message="Pakai sepatu yang nyaman, dan bawa air minum."
+        mood="walk"
+        title="Siap jalan?"
+      />
     </Screen>
   );
 }

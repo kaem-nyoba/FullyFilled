@@ -1,58 +1,75 @@
-import type { StyleProp, ViewStyle } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 
-import { Press3D } from '@/components/ui/press-3d';
-import { colors, fonts, radius } from '@/constants/theme';
+import { PressableScale } from '@/components/ui/pressable-scale';
 import { Text } from '@/components/ui/text';
+import { colors, fonts, gradients, radius, shadows } from '@/constants/theme';
+
+export type ButtonVariant = 'default' | 'white' | 'soft' | 'ghost';
 
 export type ButtonProps = {
   label: string;
   onPress?: () => void;
-  variant?: 'primary' | 'secondary';
+  variant?: ButtonVariant;
   disabled?: boolean;
   style?: StyleProp<ViewStyle>;
   testID?: string;
 };
 
-/** Tombol utama 3D (Figma: Button). Tepi bawah 4px, saat ditekan turun 4px. */
+const LOOK: Record<ButtonVariant, { box: ViewStyle; text: string }> = {
+  default: { box: { boxShadow: shadows.glow }, text: colors.primaryForeground },
+  white: {
+    box: {
+      backgroundColor: colors.background,
+      borderWidth: 1.25,
+      borderColor: colors.border,
+      boxShadow: shadows.soft,
+    },
+    text: colors.primaryDeep,
+  },
+  soft: { box: { backgroundColor: colors.primarySoft }, text: colors.secondaryForeground },
+  ghost: { box: {}, text: colors.primary },
+};
+
 export function Button({
   label,
   onPress,
-  variant = 'primary',
+  variant = 'default',
   disabled,
   style,
   testID,
 }: ButtonProps) {
-  const primary = variant === 'primary';
+  const look = LOOK[variant];
 
   return (
-    <Press3D
+    <PressableScale
       accessibilityLabel={label}
       accessibilityState={{ disabled: !!disabled }}
       disabled={disabled}
-      edgeColor={primary ? colors.primaryEdge : colors.borderEdge}
-      faceStyle={[
+      onPress={onPress}
+      style={[
         {
-          height: 56,
-          paddingHorizontal: 24,
+          height: 52,
+          paddingHorizontal: 22,
+          borderRadius: radius.full,
           alignItems: 'center',
           justifyContent: 'center',
-          backgroundColor: primary ? colors.primary : colors.surface,
-          borderRadius: radius.md,
         },
-        !primary && { borderWidth: 2, borderColor: colors.border },
+        look.box,
+        disabled && { opacity: 0.45 },
+        style,
       ]}
-      onPress={onPress}
-      radius={radius.md}
-      // Opacity di wrapper agar tepi 3D ikut memudar, bukan hanya mukanya.
-      style={[style, disabled && { opacity: 0.45 }]}
       testID={testID}
     >
-      <Text
-        color={primary ? colors.onPrimary : colors.primaryEdge}
-        style={{ fontFamily: fonts.extraBold, fontSize: 17, lineHeight: 20, letterSpacing: 0.17 }}
-      >
+      {variant === 'default' ? (
+        <LinearGradient
+          colors={gradients.primary}
+          style={[StyleSheet.absoluteFill, { borderRadius: radius.full }]}
+        />
+      ) : null}
+      <Text color={look.text} style={{ fontFamily: fonts.extraBold, fontSize: 15 }}>
         {label}
       </Text>
-    </Press3D>
+    </PressableScale>
   );
 }

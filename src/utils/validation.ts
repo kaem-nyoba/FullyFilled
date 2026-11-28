@@ -40,3 +40,22 @@ export function parseWeight(input: string): number | null {
   if (value < MIN_WEIGHT_KG || value > MAX_WEIGHT_KG) return null;
   return Math.round(value * 10) / 10;
 }
+
+export type RegisterErrors = {
+  name?: string;
+  email?: string;
+  password?: string;
+  confirm?: string;
+};
+
+export function validateRegister(
+  name: string,
+  email: string,
+  password: string,
+  confirm: string,
+): RegisterErrors {
+  const errors: RegisterErrors = { ...validateLogin(email, password) };
+  if (name.trim() === '') errors.name = 'Isi nama panggilanmu dulu ya.';
+  if (confirm !== password) errors.confirm = 'Kata sandinya belum sama.';
+  return errors;
+}

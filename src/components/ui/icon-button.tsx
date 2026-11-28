@@ -1,38 +1,68 @@
-import { ChevronLeft, X } from 'lucide-react-native';
+import type { LucideIcon } from 'lucide-react-native';
+import { View } from 'react-native';
 
-import { Press3D } from '@/components/ui/press-3d';
-import { colors } from '@/constants/theme';
+import { Glass } from '@/components/ui/glass';
+import { PressableScale } from '@/components/ui/pressable-scale';
+import { colors, shadows } from '@/constants/theme';
 
 export type IconButtonProps = {
-  icon: 'back' | 'close';
+  icon: LucideIcon;
+  accessibilityLabel: string;
   onPress?: () => void;
-  accessibilityLabel?: string;
+  /** `glass` untuk header dan pop-up, `primary` untuk aksi di dalam kartu. */
+  variant?: 'glass' | 'primary';
+  /** Ikon terisi warna aksen, mis. hati yang sudah disimpan. */
+  filled?: boolean;
   testID?: string;
 };
 
-/** Tombol ikon persegi 44x44 (Figma: IconButton). */
-export function IconButton({ icon, onPress, accessibilityLabel, testID }: IconButtonProps) {
-  const Icon = icon === 'back' ? ChevronLeft : X;
+const SIZE = 46;
+const center = {
+  width: SIZE,
+  height: SIZE,
+  alignItems: 'center',
+  justifyContent: 'center',
+} as const;
+
+export function IconButton({
+  icon: Icon,
+  accessibilityLabel,
+  onPress,
+  variant = 'glass',
+  filled = false,
+  testID,
+}: IconButtonProps) {
+  const color = variant === 'primary' ? colors.primaryForeground : colors.foreground;
+  const glyph = (
+    <Icon
+      color={filled ? colors.accent : color}
+      fill={filled ? colors.accent : 'none'}
+      size={20}
+      strokeWidth={2.2}
+    />
+  );
 
   return (
-    <Press3D
-      accessibilityLabel={accessibilityLabel ?? (icon === 'back' ? 'Kembali' : 'Tutup')}
-      depth={3}
-      edgeColor={colors.borderEdge}
-      faceStyle={{
-        width: 44,
-        height: 44,
-        alignItems: 'center',
-        justifyContent: 'center',
-        backgroundColor: colors.surface,
-        borderWidth: 2,
-        borderColor: colors.border,
-      }}
+    <PressableScale
+      accessibilityLabel={accessibilityLabel}
       onPress={onPress}
-      radius={14}
+      pressedScale={0.9}
       testID={testID}
     >
-      <Icon color={colors.text} size={22} strokeWidth={2.4} />
-    </Press3D>
+      {variant === 'glass' ? (
+        <Glass contentStyle={center} opacity={0.5} radius={SIZE / 2}>
+          {glyph}
+        </Glass>
+      ) : (
+        <View
+          style={[
+            center,
+            { borderRadius: SIZE / 2, backgroundColor: colors.primary, boxShadow: shadows.glow },
+          ]}
+        >
+          {glyph}
+        </View>
+      )}
+    </PressableScale>
   );
 }

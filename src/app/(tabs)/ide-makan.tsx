@@ -1,218 +1,214 @@
 import { useRouter } from 'expo-router';
-import { Check, Flame, Plus, Sprout } from 'lucide-react-native';
+import { Flame, Search, Sparkles, X } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { TextInput, View } from 'react-native';
 
-import { MenuCard } from '@/components/menu-card';
+import { NyamHeadline, NyamSays, SectionTitle } from '@/components/blocks';
+import { Ingredients, Macros, MenuCard } from '@/components/cards';
 import { Screen } from '@/components/screen';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
+import { cardSurface } from '@/components/ui/card';
+import { Chip } from '@/components/ui/chip';
 import { IconButton } from '@/components/ui/icon-button';
 import { Sheet } from '@/components/ui/sheet';
 import { Text } from '@/components/ui/text';
 import { colors, fonts, radius } from '@/constants/theme';
 import { useAppState } from '@/state/app-state';
-import { shortPortion } from '@/utils/portion';
-import { recommendMeals, type Recommendation } from '@/utils/recommend';
+import { notify } from '@/utils/dialog';
+import {
+  matchesMeal,
+  MEAL_FILTERS,
+  recommendMeals,
+  type MealFilter,
+  type Recommendation,
+} from '@/utils/recommend';
 import { formatKg } from '@/utils/target';
 
-function MacroTile({
-  value,
-  label,
-  bg,
-  fg,
+function MealSheet({
+  meal,
+  onClose,
+  onOpenRecipe,
+  onChoose,
 }: {
-  value: number;
-  label: string;
-  bg: string;
-  fg: string;
+  meal: Recommendation;
+  onClose: () => void;
+  onOpenRecipe: () => void;
+  onChoose: () => void;
 }) {
-  return (
-    <View style={{ flex: 1, gap: 2, padding: 12, borderRadius: radius.md, backgroundColor: bg }}>
-      <Text color={fg} style={{ fontFamily: fonts.black, fontSize: 22, lineHeight: 26 }}>
-        {`${value} g`}
-      </Text>
-      <Text color={fg} variant="small">
-        {label}
-      </Text>
-    </View>
-  );
-}
-
-function IngredientRow({ name, amount, owned }: { name: string; amount: string; owned: boolean }) {
-  return (
-    <View
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 12,
-        paddingHorizontal: 12,
-        paddingVertical: 10,
-        borderRadius: radius.md,
-        borderWidth: 2,
-        borderColor: owned ? colors.border : colors.accent,
-        backgroundColor: owned ? colors.surface : colors.accentSoft,
-      }}
-    >
-      <View
-        style={{
-          width: 24,
-          height: 24,
-          borderRadius: 12,
-          alignItems: 'center',
-          justifyContent: 'center',
-          backgroundColor: owned ? colors.primary : colors.accent,
-        }}
-      >
-        {owned ? (
-          <Check color={colors.onPrimary} size={14} strokeWidth={3.4} />
-        ) : (
-          <Plus color={colors.accentText} size={14} strokeWidth={3.4} />
-        )}
-      </View>
-      <Text style={{ flex: 1 }} variant="bodyStrong">
-        {name}
-      </Text>
-      <Text color={colors.muted} variant="small">
-        {amount}
-      </Text>
-      <Text color={owned ? colors.primary : colors.accentText} variant="small">
-        {owned ? 'Ada' : 'Perlu beli'}
-      </Text>
-    </View>
-  );
-}
-
-function MenuDetail({ item, onClose }: { item: Recommendation; onClose: () => void }) {
-  const { recipe } = item;
+  const { recipe } = meal;
 
   return (
-    <View style={{ gap: 18 }} testID="menu-detail">
-      <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
+    <View style={{ gap: 14 }} testID="menu-detail">
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <View style={{ flex: 1, gap: 4 }}>
-          <Text variant="heading">{recipe.name}</Text>
+          <Text accessibilityRole="header" variant="h1">
+            {recipe.name}
+          </Text>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <Flame color={colors.orange} size={16} strokeWidth={2.4} />
-            <Text color={colors.muted} variant="caption">
-              {`${recipe.kcal} kkal · ${recipe.portion}`}
+            <Flame color={colors.accent} size={15} strokeWidth={2.4} />
+            <Text color={colors.mutedForeground} variant="caption">
+              {`${recipe.kcal} kkal · 1 porsi (${recipe.grams} g)`}
             </Text>
           </View>
         </View>
-        <IconButton icon="close" onPress={onClose} />
+        <IconButton accessibilityLabel="Tutup" icon={X} onPress={onClose} testID="close-sheet" />
       </View>
-
-      <View style={{ flexDirection: 'row', gap: 10 }}>
-        <MacroTile
-          bg={colors.primarySoft}
-          fg={colors.primaryEdge}
-          label="Protein"
-          value={recipe.proteinG}
-        />
-        <MacroTile
-          bg={colors.accentSoft}
-          fg={colors.accentText}
-          label="Karbohidrat"
-          value={recipe.carbsG}
-        />
-        <MacroTile bg={colors.orangeSoft} fg="#8a3f06" label="Lemak" value={recipe.fatG} />
-      </View>
-
-      <View style={{ gap: 8 }}>
-        <Text variant="heading" style={{ fontSize: 18, lineHeight: 22 }}>
-          Bahan
-        </Text>
-        {item.items.map((entry) => (
-          <IngredientRow
-            amount={entry.amount}
-            key={entry.name}
-            name={entry.name}
-            owned={entry.owned}
-          />
-        ))}
-      </View>
-
-      <Button label="Pilih menu ini" onPress={onClose} testID="choose-menu" />
+      <Macros meal={meal} />
+      <Text variant="h3">Bahan</Text>
+      <Ingredients meal={meal} />
+      <Button label="Lihat resep lengkap" onPress={onOpenRecipe} testID="open-recipe" />
+      <Button label="Pilih menu ini" onPress={onChoose} testID="choose-menu" variant="white" />
     </View>
   );
 }
 
 export default function MealsScreen() {
   const router = useRouter();
-  const { profile } = useAppState();
+  const { profile, chooseMeal } = useAppState();
+  const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState<MealFilter>('Semua');
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
-  const recommendations = useMemo(
-    () => (profile ? recommendMeals(profile.ingredients) : []),
+  const meals = useMemo(
+    () => (profile ? recommendMeals(profile.ingredients, profile.restrictions) : []),
     [profile],
   );
-  const selected = recommendations.find((item) => item.recipe.id === selectedId) ?? null;
+  const selected = meals.find((meal) => meal.recipe.id === selectedId) ?? null;
+  const searching = query.trim() !== '' || filter !== 'Semua';
+  const results = meals.filter((meal) => matchesMeal(meal, query, filter));
 
   if (!profile) {
     return (
-      <Screen testID="meals-empty">
-        <Text variant="title">Ide makan</Text>
-        <Card style={{ gap: 12, padding: 18 }}>
-          <Text variant="cardTitle">Atur targetmu dulu</Text>
-          <Text color={colors.muted} variant="body">
-            Nyam butuh tahu bahan yang kamu punya supaya ide makannya pas.
-          </Text>
-          <Button label="Atur targetku" onPress={() => router.push('/target')} />
-        </Card>
+      <Screen dock testID="meals-empty" title="Ide Makan">
+        <NyamHeadline
+          message="Nyam perlu tahu bahan yang kamu punya supaya ide makannya pas."
+          mood="thinking"
+          title="Atur targetmu dulu"
+        />
+        <Button label="Atur targetku" onPress={() => router.navigate('/target')} />
       </Screen>
     );
   }
 
+  const card = (meal: Recommendation) => (
+    <MenuCard key={meal.recipe.id} meal={meal} onPress={() => setSelectedId(meal.recipe.id)} />
+  );
+
   return (
-    <Screen testID="meals">
-      <View style={{ gap: 4 }}>
-        <Text variant="title">3 ide makan buatmu</Text>
-        <Text color={colors.muted} variant="body">
-          {`Disusun dari bahan pilihanmu dan target ${formatKg(profile.goalKg)}.`}
-        </Text>
-      </View>
+    <Screen
+      dock
+      right={{
+        icon: Sparkles,
+        label: 'Tentang ide makan',
+        onPress: () =>
+          notify(
+            'Cara Nyam memilih',
+            'Menu diurutkan dari yang bahan utamanya paling banyak kamu punya. Menu yang kena pantanganmu tidak ditampilkan.',
+          ),
+      }}
+      testID="meals"
+      title="Ide Makan"
+    >
+      <NyamSays
+        message={`Disusun dari bahanmu dan target ${formatKg(profile.goalKg)}.`}
+        mood="cooking"
+        title="Masak apa kita?"
+      />
 
       <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: 8,
-          paddingHorizontal: 14,
-          paddingVertical: 10,
-          borderRadius: radius.md,
-          borderWidth: 2,
-          borderColor: colors.border,
-          backgroundColor: colors.surface,
-        }}
+        style={[
+          cardSurface,
+          {
+            height: 52,
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 10,
+            paddingHorizontal: 16,
+            borderRadius: radius.full,
+          },
+        ]}
       >
-        <Sprout color={colors.primary} size={18} strokeWidth={2.2} />
-        <Text style={{ flex: 1 }} variant="captionStrong">
-          {profile.ingredients.length > 0
-            ? profile.ingredients.join(', ')
-            : 'Belum ada bahan dipilih'}
-        </Text>
-        <Pressable accessibilityRole="link" hitSlop={12} onPress={() => router.push('/target')}>
-          <Text color={colors.primary} variant="captionStrong">
-            Ubah
-          </Text>
-        </Pressable>
+        <Search color={colors.mutedForeground} size={20} strokeWidth={2.2} />
+        <TextInput
+          accessibilityLabel="Cari menu atau bahan"
+          onChangeText={setQuery}
+          placeholder="Cari menu atau bahan…"
+          placeholderTextColor={colors.mutedForeground}
+          returnKeyType="search"
+          style={{
+            flex: 1,
+            minWidth: 0,
+            height: '100%',
+            padding: 0,
+            fontFamily: fonts.semiBold,
+            fontSize: 15,
+            color: colors.foreground,
+          }}
+          testID="meal-search"
+          value={query}
+        />
       </View>
 
-      <View style={{ gap: 12 }}>
-        {recommendations.map((item) => (
-          <MenuCard
-            kcal={item.recipe.kcal}
-            key={item.recipe.id}
-            name={item.recipe.name}
-            onPress={() => setSelectedId(item.recipe.id)}
-            portion={shortPortion(item.recipe.portion)}
-            reason={item.reason}
-            testID={`menu-${item.recipe.id}`}
+      <SectionTitle action="Ubah" onAction={() => router.navigate('/target')} title="Bahanmu" />
+      <Text color={colors.mutedForeground}>
+        {profile.ingredients.length > 0 ? profile.ingredients.join(', ') : 'Belum ada bahan dipilih'}
+      </Text>
+
+      <SectionTitle title="Saring menu" />
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        {MEAL_FILTERS.map((option) => (
+          <Chip
+            key={option}
+            label={option}
+            onPress={() => setFilter(option)}
+            selected={filter === option}
           />
         ))}
       </View>
 
+      {searching ? (
+        <>
+          <SectionTitle title={`${results.length} menu ditemukan`} />
+          {results.map(card)}
+          {results.length === 0 ? (
+            <NyamHeadline
+              message="Coba kata lain atau ganti saringannya."
+              mood="searching"
+              title="Belum ketemu"
+              width={220}
+            />
+          ) : null}
+        </>
+      ) : (
+        <>
+          <SectionTitle action={`${Math.min(3, meals.length)} ide`} title="Paling cocok" />
+          {meals.slice(0, 3).map(card)}
+          <NyamSays
+            message="Tambah sayur dulu, porsi nasi menyesuaikan."
+            mood="eating"
+            title="Tips Nyam"
+          />
+          {meals.length > 3 ? <SectionTitle title="Pilihan lainnya" /> : null}
+          {meals.slice(3).map(card)}
+          <Button label="Lihat favoritku" onPress={() => router.push('/favorit')} variant="soft" />
+        </>
+      )}
+
       <Sheet onClose={() => setSelectedId(null)} visible={selected !== null}>
-        {selected ? <MenuDetail item={selected} onClose={() => setSelectedId(null)} /> : null}
+        {selected ? (
+          <MealSheet
+            meal={selected}
+            onChoose={() => {
+              chooseMeal(selected.recipe.id);
+              setSelectedId(null);
+            }}
+            onClose={() => setSelectedId(null)}
+            onOpenRecipe={() => {
+              setSelectedId(null);
+              router.push({ pathname: '/resep/[id]', params: { id: selected.recipe.id } });
+            }}
+          />
+        ) : null}
       </Sheet>
     </Screen>
   );

@@ -1,10 +1,10 @@
 # FullyFilled
 
 Aplikasi mobile yang membantu kamu mencapai target berat badan dengan cara yang santai: pilih bahan
-yang ada, dapat ide makan, dan cari tempat gerak di sekitar. Ditemani maskot beagle bernama **Nyam**.
+yang ada, dapat ide makan, dan cari tempat gerak di sekitar. Ditemani maskot ulat oranye bernama **Nyam**.
 
 Dibangun dengan Expo (React Native), Expo Router, dan TypeScript. Desain ada di Figma
-(`FullyFilled v2 – Ceria`).
+(halaman `FullyFilled`).
 
 ## Memulai
 
@@ -26,12 +26,21 @@ Akun demo di layar masuk: `demo@fullyfilled.app` / `Demo1234`.
 
 ### Cara mencoba
 
-1. Di layar **Masuk**, ketuk akun demo (form terisi otomatis), lalu **Masuk**.
-2. Isi **target** berat badan dan preferensi, lalu simpan.
-3. Buka **Ide makan** untuk melihat rekomendasi dari bahan yang dipilih.
-4. Buka **Tempat di sekitar**, pilih **Taman Lansia**: layar rute menampilkan jarak, durasi, dan
-   estimasi kalori yang dihitung core service (`POST /walk-plans/estimate`).
-5. Pilih **Klinik Sehat Citarum** untuk melihat tampilan saat rute gagal.
+1. Di layar **Kenalan**, ketuk **Aku sudah punya akun**.
+2. Di layar **Masuk**, ketuk **Pakai akun demo**.
+3. Di **Beranda**, ketuk **Atur targetku**, isi berat dan preferensi, lalu **Simpan target**.
+4. Buka tab **Ide makan**, ketuk satu menu untuk popup, lalu **Lihat resep lengkap**.
+5. Buka tab **Sekitar**, pilih **Taman Lansia**: layar rute menampilkan jarak, durasi, dan estimasi
+   kalori yang dihitung core service (`POST /walk-plans/estimate`).
+6. Di tab Sekitar, pilih **Faskes** lalu **Klinik Sehat Citarum** untuk melihat tampilan rute gagal.
+   Pilih **Gym** untuk melihat tampilan hasil kosong.
+
+## Layar dan navigasi
+
+- **Sebelum masuk** (stack): Kenalan, Masuk, Daftar.
+- **Tab** (menu melayang): Beranda, Ide makan, Sekitar, Target.
+- **Halaman turunan** (stack): Notifikasi, Favorit, Resep, Rute.
+- **Form dengan validasi**: Masuk, Daftar, dan Target.
 
 ## Backend dan API
 
@@ -62,20 +71,21 @@ src/
   app/            Rute Expo Router (satu file = satu layar)
   components/     Komponen UI dan Nyam
   constants/      Design token (warna, font, spacing)
-  data/           Data statis: resep dan tempat (mock)
+  data/           Data statis: resep, tempat, dan pilihan form (mock)
+  hooks/          Hook (font, pengambilan rute)
   services/       Akses data (rute, dll.)
   state/          State global dan penyimpanan lokal
   utils/          Fungsi murni yang mudah diuji
-assets/
-  nyam/           Pose maskot (SVG dari Figma)
+backend/          Core service
+assets/           Ikon aplikasi
 docs/             Dokumentasi, termasuk spesifikasi animasi Nyam
 ```
 
 ## Animasi Nyam
 
-State dan trigger animasi maskot ada di [docs/nyam-animation.md](docs/nyam-animation.md). Saat ini
-Nyam dirender dengan animasi Reanimated dari pose SVG. Renderer Rive bisa dipasang kemudian tanpa
-mengubah layar manapun.
+State dan trigger animasi maskot ada di [docs/nyam-animation.md](docs/nyam-animation.md). Nyam
+dianimasikan sebagai rig bagian tubuh dengan `react-native-svg` dan Reanimated, tanpa file animasi
+eksternal, sehingga tetap jalan di Expo Go.
 
 ## Yang masih tiruan (mock)
 
@@ -91,9 +101,17 @@ berupa data contoh:
   "rute gagal" bisa dicoba.
 - **Info gizi**: nanti dari API kelompok Dani.
 - **Ide makan**: katalog statis di `src/data/recipes.ts`, diurutkan menurut bahan yang kamu punya.
-- **Placeholder**: "Daftar", "Lupa kata sandi?", "Ubah lokasi", dan "Mulai jalan" menampilkan
-  pemberitahuan singkat karena fiturnya belum dibuat.
+- **Daftar**: akun hanya dibuat di perangkat.
+- **Notifikasi**: isinya contoh. Pilihan pengingat tersimpan, tetapi notifikasinya belum dikirim.
+- **Peta**: gambar ilustrasi, belum peta sungguhan.
+- **Placeholder**: "Lupa kata sandi?", "Ubah lokasi", dan "Mulai jalan" menampilkan pemberitahuan
+  singkat karena fiturnya belum dibuat.
 
 ## Pratinjau web
 
-`npm run web` membuka aplikasi di browser. Gunakan lebar sekitar 390 px agar sesuai desain.
+`npm run web` membuka aplikasi di browser. Gunakan lebar sekitar 390 px agar sesuai desain. Di web,
+layar rute menampilkan pesan gagal karena server core service belum mengizinkan request dari browser
+(CORS), jadi coba fitur rute lewat HP atau emulator.
+
+Efek liquid glass asli hanya muncul di iOS yang mendukungnya. Di perangkat lain dan di web dipakai
+efek blur atau kaca buram biasa.

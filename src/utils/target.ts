@@ -30,3 +30,10 @@ export function ingredientsLine(ingredients: readonly string[]): string {
   if (ingredients.length === 0) return 'Belum ada bahan dipilih';
   return `Bahanmu: ${ingredients.map((item) => item.toLowerCase()).join(', ')}`;
 }
+
+export const WEEKLY_PACE_KG = 0.5;
+
+/** Perkiraan lama menuju target dengan 0,5 kg per minggu. */
+export function weeksToGoal(currentKg: number, goalKg: number): number {
+  return Math.ceil(round1(Math.abs(currentKg - goalKg)) / WEEKLY_PACE_KG);
+}
