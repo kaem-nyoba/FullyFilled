@@ -26,6 +26,30 @@ rootRouter.get("/", (_req, res) => {
         auth: "X-API-Key",
         description: "Rekomendasi trek: landai atau berbukit, dari data elevasi",
       },
+      {
+        method: "GET",
+        path: "/api/nutrition?q=tempeh",
+        auth: "X-API-Key",
+        description: "Gizi makanan per 100 g (USDA, lewat API Intakely kelompok Dani)",
+      },
+      { method: "POST", path: "/api/auth/register", auth: "X-API-Key", description: "Daftar akun, dapat token JWT" },
+      { method: "POST", path: "/api/auth/login", auth: "X-API-Key", description: "Masuk, dapat token JWT" },
+      { method: "GET", path: "/api/me", auth: "X-API-Key + Bearer JWT", description: "Akun dan profil sendiri" },
+      { method: "PUT", path: "/api/me/profile", auth: "X-API-Key + Bearer JWT", description: "Ubah profil" },
+      {
+        method: "POST",
+        path: "/api/walk-plans",
+        auth: "X-API-Key + Bearer JWT",
+        description: "Simpan rencana jalan (dihitung ulang di server)",
+      },
+      { method: "GET", path: "/api/walk-plans", auth: "X-API-Key + Bearer JWT", description: "Riwayat rencana jalan" },
+      {
+        method: "PATCH",
+        path: "/api/walk-plans/{id}/complete",
+        auth: "X-API-Key + Bearer JWT",
+        description: "Tandai selesai, perbarui progres",
+      },
+      { method: "GET", path: "/api/progress/today", auth: "X-API-Key + Bearer JWT", description: "Progres hari ini" },
     ],
   });
 });

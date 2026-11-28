@@ -22,4 +22,12 @@ export const config = {
   osrmBaseUrl: priority("OSRM_BASE_URL", "https://routing.openstreetmap.de/routed-foot"),
   elevationBaseUrl: priority("ELEVATION_BASE_URL", "https://api.open-meteo.com"),
   apiKeys: parseApiKeys(process.env.API_KEYS),
+  intakelyBaseUrl: priority("INTAKELY_BASE_URL", "https://jensenhuang.stei.fun"),
+  // Boleh kosong: fitur gizi lalu menjawab 503, service lain tetap jalan.
+  intakelyKey: process.env.INTAKELY_PARTNER_KEY ?? "",
+  // Akun & data pengguna. Boleh kosong: fitur akun lalu menjawab 503, fitur rute tetap jalan.
+  pbAdminEmail: process.env.PB_ADMIN_EMAIL ?? "",
+  pbAdminPassword: process.env.PB_ADMIN_PASSWORD ?? "",
+  jwtSecret: process.env.JWT_SECRET ?? "",
+  jwtExpiresInSec: 7 * 24 * 60 * 60, // token berlaku 7 hari
 };

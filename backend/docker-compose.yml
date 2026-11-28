@@ -8,6 +8,10 @@ services:
       PORT: 3000
       PB_URL: http://pocketbase:8090
       API_KEYS: ${API_KEYS:-}
+      INTAKELY_PARTNER_KEY: ${INTAKELY_PARTNER_KEY:-}
+      PB_ADMIN_EMAIL: ${PB_ADMIN_EMAIL:-}
+      PB_ADMIN_PASSWORD: ${PB_ADMIN_PASSWORD:-}
+      JWT_SECRET: ${JWT_SECRET:-}
     expose: ["3000"] # hanya untuk jaringan internal Docker
     mem_limit: 256m
     cpus: 0.5
@@ -18,6 +22,7 @@ services:
     restart: unless-stopped
     volumes:
       - pb-data:/pb/pb_data
+      - ./pocketbase/pb_migrations:/pb/pb_migrations:ro
     ports: ["127.0.0.1:8093:8090"]   # admin UI PocketBase
     mem_limit: 128m
     cpus: 0.25

@@ -148,14 +148,19 @@ Buka di [editor.swagger.io](https://editor.swagger.io) untuk tampilan interaktif
 | GET | `/` | – | Daftar endpoint | ✅ Tersedia |
 | POST | `/walk-plans/estimate` | `X-API-Key` | Rute, jarak, dan durasi, pace, kalori untuk jalan santai, lari pelan, lari sedang (tanpa menyimpan) | ✅ Tersedia |
 | POST | `/walk-plans/terrain` | `X-API-Key` | Rekomendasi trek: landai, sedang, atau berbukit, dari data elevasi | ✅ Tersedia |
-| POST | `/auth/register` | – | Daftar akun | 🔨 Dalam pengembangan |
-| POST | `/auth/login` | – | Masuk, dapat JWT | 🔨 Dalam pengembangan |
-| GET / PATCH | `/me` | JWT | Profil pengguna | 🔨 Dalam pengembangan |
-| GET / PUT | `/targets` | JWT | Target berat badan dan target jalan harian | 🔨 Dalam pengembangan |
-| POST / GET | `/walk-plans` | JWT | Simpan dan lihat riwayat rencana jalan | 🔨 Dalam pengembangan |
-| GET | `/walk-plans/{id}` | JWT | Detail rencana jalan | 🔨 Dalam pengembangan |
-| PATCH | `/walk-plans/{id}/complete` | JWT | Tandai selesai, perbarui progres | 🔨 Dalam pengembangan |
-| GET | `/progress/today` | JWT | Progres hari ini | 🔨 Dalam pengembangan |
+| GET | `/nutrition?q=tempeh` | `X-API-Key` | Gizi makanan per 100 g (USDA, lewat API Intakely kelompok Dani) | ✅ Tersedia |
+| POST | `/auth/register` | `X-API-Key` | Daftar akun, dapat JWT | ✅ Tersedia |
+| POST | `/auth/login` | `X-API-Key` | Masuk, dapat JWT | ✅ Tersedia |
+| GET | `/me` | `X-API-Key` + JWT | Akun dan profil sendiri | ✅ Tersedia |
+| PUT | `/me/profile` | `X-API-Key` + JWT | Ubah profil: berat, target, data tubuh, target jalan harian | ✅ Tersedia |
+| POST / GET | `/walk-plans` | `X-API-Key` + JWT | Simpan rencana jalan (dihitung ulang di server) dan lihat riwayat | ✅ Tersedia |
+| PATCH | `/walk-plans/{id}/complete` | `X-API-Key` + JWT | Tandai selesai, perbarui progres (hanya pemilik) | ✅ Tersedia |
+| GET | `/progress/today` | `X-API-Key` + JWT | Progres jalan hari ini (Asia/Jakarta) | ✅ Tersedia |
+
+**Autentikasi pengguna:** `POST /auth/login` mengembalikan `{ token, expiresIn, user }`. Kirim token
+di header `Authorization: Bearer <token>` (berlaku 7 hari). Kata sandi disimpan ter-hash oleh
+PocketBase, token dibuat core-service (JWT HS256). Data pengguna hanya bisa dibaca dan diubah oleh
+pemiliknya: rencana milik orang lain dijawab `403 FORBIDDEN`.
 
 ---
 
@@ -168,8 +173,8 @@ Buka di [editor.swagger.io](https://editor.swagger.io) untuk tampilan interaktif
    `429 TOO_MANY_REQUESTS`.
 4. Endpoint `/health` terbuka tanpa kunci.
 5. **Kunci uji untuk penilai dan kelompok lain** tidak ditulis di README (repositori ini publik).
-   Kunci uji diberikan lewat pengumpulan Edunex dan API Registry kelas. Akun uji pengguna (email dan
-   kata sandi) disediakan setelah endpoint `/auth/*` selesai.
+   Kunci uji diberikan lewat pengumpulan Edunex dan API Registry kelas. Akun uji pengguna:
+   `demo@fullyfilled.app` / `Demo1234` (data uji saja).
 
 Format error selalu sama, baik dari gateway maupun dari core-service:
 
