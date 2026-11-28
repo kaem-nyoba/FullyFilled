@@ -22,13 +22,19 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
   return (
     <>
       <StatusBar style="dark" />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
-        <Stack.Protected guard={!user}>
+      <Stack
+        screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}
+      >
+        <Stack.Protected guard={!user} redirectTo="/">
+          <Stack.Screen name="kenalan" />
           <Stack.Screen name="masuk" />
+          <Stack.Screen name="daftar" />
         </Stack.Protected>
-        <Stack.Protected guard={!!user}>
+        <Stack.Protected guard={!!user} redirectTo="/kenalan">
           <Stack.Screen name="(tabs)" />
-          <Stack.Screen name="target" />
+          <Stack.Screen name="notifikasi" />
+          <Stack.Screen name="favorit" />
+          <Stack.Screen name="resep/[id]" />
           <Stack.Screen name="rute/[id]" />
         </Stack.Protected>
       </Stack>

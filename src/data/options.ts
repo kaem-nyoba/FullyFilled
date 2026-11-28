@@ -1,4 +1,4 @@
-/** Pilihan bahan dan aktivitas di layar Target & preferensi (Figma 2). */
+/** Pilihan di layar Target. */
 export const INGREDIENT_OPTIONS = [
   'Tempe',
   'Tahu',
@@ -11,5 +11,8 @@ export const INGREDIENT_OPTIONS = [
 
 export const ACTIVITY_OPTIONS = ['Jalan kaki', 'Bersepeda', 'Lari', 'Senam'] as const;
 
-/** Akun demo yang tampil di layar masuk. Belum ada backend: kredensial tidak diverifikasi. */
+export const NO_RESTRICTION = 'Tidak ada';
+export const RESTRICTION_OPTIONS = [NO_RESTRICTION, 'Seafood', 'Telur', 'Kedelai'] as const;
+
+/** Akun demo yang tampil di layar masuk. Belum ada backend akun: kredensial tidak diverifikasi. */
 export const DEMO_ACCOUNT = { email: 'demo@fullyfilled.app', password: 'Demo1234' } as const;

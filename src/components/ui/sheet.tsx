@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react';
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import Animated, { FadeIn, ReduceMotion, SlideInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Glass } from '@/components/ui/glass';
 import { colors } from '@/constants/theme';
 
 export type SheetProps = {
@@ -12,12 +13,10 @@ export type SheetProps = {
   testID?: string;
 };
 
-/**
- * Bottom sheet dengan scrim (Figma: Sheet di layar 2b dan 3b).
- * Ketuk scrim atau tombol kembali Android untuk menutup.
- */
+/** Pop-up bawah berbahan kaca. Ketuk area gelap atau tombol kembali Android untuk menutup. */
 export function Sheet({ visible, onClose, children, testID }: SheetProps) {
   const insets = useSafeAreaInsets();
+  const { height } = useWindowDimensions();
 
   return (
     <Modal
@@ -44,10 +43,18 @@ export function Sheet({ visible, onClose, children, testID }: SheetProps) {
             .damping(22)
             .stiffness(220)
             .reduceMotion(ReduceMotion.System)}
-          style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 16) + 8 }]}
+          style={{ marginHorizontal: 8, marginBottom: Math.max(insets.bottom, 8) }}
         >
-          <View style={styles.grabber} />
-          {children}
+          <Glass intensity={50} opacity={0.84} radius={36}>
+            <View style={styles.grabber} />
+            <ScrollView
+              bounces={false}
+              contentContainerStyle={styles.content}
+              style={{ maxHeight: height * 0.84 }}
+            >
+              {children}
+            </ScrollView>
+          </Glass>
         </Animated.View>
       </View>
     </Modal>
@@ -55,23 +62,15 @@ export function Sheet({ visible, onClose, children, testID }: SheetProps) {
 }
 
 const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-    justifyContent: 'flex-end',
-  },
-  sheet: {
-    backgroundColor: colors.surface,
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
-    paddingHorizontal: 24,
-    paddingTop: 12,
-  },
+  root: { flex: 1, justifyContent: 'flex-end' },
+  content: { paddingHorizontal: 20, paddingTop: 6, paddingBottom: 20 },
   grabber: {
     alignSelf: 'center',
     width: 44,
     height: 5,
     borderRadius: 3,
-    backgroundColor: colors.border,
-    marginBottom: 16,
+    marginTop: 12,
+    marginBottom: 8,
+    backgroundColor: colors.input,
   },
 });

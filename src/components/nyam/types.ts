@@ -1,37 +1,62 @@
 /**
  * Kontrak animasi Nyam. Layar hanya bergantung pada tipe ini, bukan pada cara merender,
- * sehingga renderer berbasis Rive bisa menggantikan placeholder tanpa mengubah layar.
- * Lihat docs/nyam-animation.md untuk pemetaan layar -> state.
+ * sehingga renderer Rive (.riv) bisa menggantikan rig ini tanpa mengubah layar.
+ * Lihat docs/nyam-animation.md.
  */
 
-/** State yang berulang/menetap. `celebrate` dipicu terpisah lewat `celebrateKey`. */
-export type NyamMood = 'idle' | 'wave' | 'walk' | 'sad';
-
-/** Ukuran dari Figma: sm 115x122 (Masuk, Greeting, Loading), md 144x153 (Sheet, Empty, Error), lg 152x161 (Hero). */
-export type NyamSize = 'sm' | 'md' | 'lg';
+export type NyamMood =
+  | 'idle'
+  | 'wave'
+  | 'happy'
+  | 'walk'
+  | 'run'
+  | 'jump'
+  | 'cheer'
+  | 'sad'
+  | 'thinking'
+  | 'pointing'
+  | 'eating'
+  | 'sleeping'
+  | 'surprised'
+  | 'love'
+  | 'searching'
+  | 'workout'
+  | 'drinking'
+  | 'cooking'
+  | 'confused'
+  | 'peek';
 
 export type NyamProps = {
   mood?: NyamMood;
+  /** Lebar tampil dalam piksel; tinggi mengikuti rasio kanvas 230 x 190. */
+  width?: number;
   /**
-   * Memicu animasi celebrate (lompat lalu mendarat). Animasi diputar saat komponen pertama kali
-   * tampil dengan nilai ini, dan diputar ulang setiap kali nilainya berubah.
+   * Memicu lompatan perayaan. Diputar saat komponen pertama tampil dengan nilai ini, dan diputar
+   * ulang setiap kali nilainya berubah.
    */
   celebrateKey?: number | string;
-  size?: NyamSize;
   testID?: string;
 };
 
-export type NyamPose = 'idle' | 'wave-a' | 'wave-b' | 'walk-a' | 'walk-b' | 'jump' | 'land' | 'sad';
-
-export const NYAM_DIMENSIONS: Record<NyamSize, { width: number; height: number }> = {
-  sm: { width: 115.2, height: 122.4 },
-  md: { width: 144, height: 153 },
-  lg: { width: 152, height: 161.5 },
-};
-
 export const NYAM_LABELS: Record<NyamMood, string> = {
-  idle: 'Nyam, maskot FullyFilled',
+  idle: 'Nyam si ulat',
   wave: 'Nyam melambai',
-  walk: 'Nyam berjalan',
+  happy: 'Nyam senang',
+  walk: 'Nyam merayap',
+  run: 'Nyam berlari',
+  jump: 'Nyam melompat',
+  cheer: 'Nyam merayakan',
   sad: 'Nyam tampak sedih',
+  thinking: 'Nyam sedang berpikir',
+  pointing: 'Nyam menunjuk',
+  eating: 'Nyam makan daun',
+  sleeping: 'Nyam tidur',
+  surprised: 'Nyam terkejut',
+  love: 'Nyam jatuh hati',
+  searching: 'Nyam mencari',
+  workout: 'Nyam berolahraga',
+  drinking: 'Nyam minum',
+  cooking: 'Nyam memasak',
+  confused: 'Nyam bingung',
+  peek: 'Nyam mengintip',
 };

@@ -1,8 +1,9 @@
 import { Check } from 'lucide-react-native';
 
-import { Press3D } from '@/components/ui/press-3d';
+import { cardSurface } from '@/components/ui/card';
+import { PressableScale } from '@/components/ui/pressable-scale';
 import { Text } from '@/components/ui/text';
-import { colors, fonts, radius } from '@/constants/theme';
+import { colors, radius, shadows } from '@/constants/theme';
 
 export type ChipProps = {
   label: string;
@@ -11,41 +12,32 @@ export type ChipProps = {
   testID?: string;
 };
 
-/** Chip pilihan bahan/aktivitas. Terpilih = centang + hijau, bukan hanya warna (Figma: Chip). */
+/** Terpilih = hijau dan centang, bukan hanya warna. */
 export function Chip({ label, selected = false, onPress, testID }: ChipProps) {
   return (
-    <Press3D
+    <PressableScale
       accessibilityLabel={label}
       accessibilityRole="checkbox"
       accessibilityState={{ checked: selected }}
-      depth={3}
-      edgeColor={selected ? colors.primary : colors.borderEdge}
-      faceStyle={{
-        height: 44,
-        paddingHorizontal: 16,
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: 6,
-        borderWidth: 2,
-        backgroundColor: selected ? colors.primarySoft : colors.surface,
-        borderColor: selected ? colors.primary : colors.border,
-      }}
       onPress={onPress}
-      radius={radius.pill}
+      pressedScale={0.95}
+      style={[
+        {
+          height: 44,
+          paddingHorizontal: 16,
+          borderRadius: radius.full,
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 6,
+        },
+        selected ? { backgroundColor: colors.primary, boxShadow: shadows.glow } : cardSurface,
+      ]}
       testID={testID}
     >
-      {selected ? <Check color={colors.primaryEdge} size={16} strokeWidth={3} /> : null}
-      <Text
-        color={selected ? colors.primaryEdge : colors.text}
-        style={{
-          fontFamily: selected ? fonts.extraBold : fonts.bold,
-          fontSize: 15,
-          lineHeight: 18,
-        }}
-      >
+      {selected ? <Check color={colors.primaryForeground} size={16} strokeWidth={3} /> : null}
+      <Text color={selected ? colors.primaryForeground : colors.foreground} variant="label">
         {label}
       </Text>
-    </Press3D>
+    </PressableScale>
   );
 }
