@@ -79,10 +79,34 @@ export function findPlaceById(id: string): Place | undefined {
   return PLACES.find((place) => place.id === id);
 }
 
-export function searchPlaces(category: PlaceCategory, radiusKm = SEARCH_RADIUS_KM): Place[] {
-  return PLACES.filter(
-    (place) => place.category === category && place.distanceMeters <= radiusKm * 1000,
-  ).sort((a, b) => a.distanceMeters - b.distanceMeters);
+type Coordinate = { lat: number; lng: number };
+
+const EARTH_RADIUS_M = 6_371_000;
+const toRadians = (degrees: number) => (degrees * Math.PI) / 180;
+
+/** Jarak garis lurus di permukaan bumi antara dua titik, dalam meter (rumus haversine). */
+export function distanceBetweenM(a: Coordinate, b: Coordinate): number {
+  const dLat = toRadians(b.lat - a.lat);
+  const dLng = toRadians(b.lng - a.lng);
+  const h =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRadians(a.lat)) * Math.cos(toRadians(b.lat)) * Math.sin(dLng / 2) ** 2;
+  return 2 * EARTH_RADIUS_M * Math.asin(Math.sqrt(h));
+}
+
+/**
+ * Tempat satu kategori dalam radius tertentu dari `origin`, terdekat lebih dulu.
+ * `distanceMeters` di hasil dihitung ulang dari `origin` (garis lurus).
+ */
+export function searchPlaces(
+  category: PlaceCategory,
+  radiusKm = SEARCH_RADIUS_KM,
+  origin: Coordinate = USER_LOCATION,
+): Place[] {
+  return PLACES.filter((place) => place.category === category)
+    .map((place) => ({ ...place, distanceMeters: Math.round(distanceBetweenM(origin, place)) }))
+    .filter((place) => place.distanceMeters <= radiusKm * 1000)
+    .sort((a, b) => a.distanceMeters - b.distanceMeters);
 }
 
 /** 650 -> "650 m", 1100 -> "1,1 km" (format Indonesia). */

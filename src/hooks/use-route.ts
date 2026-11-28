@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import { fetchRoute, type RouteResult } from '@/services/route-service';
+
+import type { LatLng } from '@/services/ApiService';
+import { fetchRoute, type RouteDestination, type RouteResult } from '@/services/route-service';
 import { useAppState } from '@/state/app-state';
 
 export type RouteState =
@@ -7,16 +9,26 @@ export type RouteState =
   | { status: 'ready'; route: RouteResult }
   | { status: 'error'; message: string };
 
-/** Memuat rute ke sebuah tempat, dengan status memuat, siap, dan gagal, plus coba lagi. */
-export function useRoute(placeId: string): { state: RouteState; retry: () => void } {
+/**
+ * Memuat rute dari `origin` ke `destination`, dengan status memuat, siap, dan gagal, plus coba lagi.
+ * Selama `origin` atau `destination` masih null, status tetap "loading".
+ */
+export function useRoute(
+  destination: RouteDestination | null,
+  origin: LatLng | null,
+): { state: RouteState; retry: () => void } {
   const [state, setState] = useState<RouteState>({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
   const { profile } = useAppState();
   const weightKg = profile?.currentKg;
-  useEffect(() => {
-    const controller = new AbortController();
+  const body = profile?.body ?? null;
 
-        fetchRoute(placeId, { signal: controller.signal, weightKg })
+  useEffect(() => {
+    if (!origin || !destination) return;
+    const controller = new AbortController();
+    setState({ status: 'loading' });
+
+    fetchRoute(destination, { origin, signal: controller.signal, weightKg, body })
       .then((route) => setState({ status: 'ready', route }))
       .catch((error: unknown) => {
         if (controller.signal.aborted) return;
@@ -27,7 +39,7 @@ export function useRoute(placeId: string): { state: RouteState; retry: () => voi
       });
 
     return () => controller.abort();
-  }, [placeId, attempt,weightKg]);
+  }, [destination, origin, attempt, weightKg, body]);
 
   const retry = useCallback(() => {
     setState({ status: 'loading' });

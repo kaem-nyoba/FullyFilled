@@ -26,14 +26,14 @@ Di sini fokusnya **urutan kerja dan progres**.
 | 0 | Fondasi: makalah, infrastruktur, service pertama, app dasar | ✅ Selesai |
 | 1 | Core subdomain: aktivitas, pace, kalori personal, rekomendasi trek (elevasi) | ✅ Selesai |
 | 2 | App: menampilkan hasil core + titik awal GPS/manual | 🔨 Sedang |
-| 3 | Akun dan data pengguna: login, simpan rencana, progres harian | ⏳ |
+| 3 | Akun dan data pengguna: login, simpan rencana, progres harian | ✅ Selesai (lokal), tinggal deploy STB |
 | 4 | Integrasi kelompok lain (Maps Salma, Gizi Dani) | ⏳ |
 | 5 | Kualitas: testing dan perapian | ⏳ |
 | 6 | Rilis: APK, dokumen akhir, video, pengumpulan | ⏳ |
 
 Tenggat: **API Registry 29 Nov 2026**, **pengumpulan final 13 Des 2026, 23.59 WIB** (Edunex).
 
-**Posisi sekarang → Tahap 2.1** (ApiService mengikuti kontrak baru).
+**Posisi sekarang → deploy Fase 2–3 ke STB**, lalu Fase 4.2 (API Salma).
 
 ---
 
@@ -232,7 +232,7 @@ mengembalikan `activities` dan `calorieMethod`, dan `/walk-plans/terrain` mengem
 
 ## Fase 2: App menampilkan hasil core 🔨
 
-### 2.1 ApiService mengikuti kontrak baru 🔨
+### 2.1 ApiService mengikuti kontrak baru ✅
 **Tujuan:** tipe TypeScript di app sama dengan response API, supaya salah ketik field langsung
 ketahuan saat compile.
 
@@ -244,21 +244,24 @@ baru `terrain()`.
 
 **Checkpoint:** `npm run typecheck` lolos, dan layar rute di HP masih tampil seperti sebelumnya.
 
-### 2.2 Profil tubuh di layar Target ⏳
+### 2.2 Profil tubuh di layar Target ✅
 **Tujuan:** pengguna mengisi tinggi, umur, dan jenis kelamin **sekali saja**, lalu dipakai otomatis.
 
 **Dikerjakan:**
-1. Tambah `heightCm`, `ageYears`, `sex` (opsional) di tipe profil (`src/state/types.ts`).
-2. Form di `src/app/target.tsx` dengan validasi rentang yang sama dengan backend
-   (`src/utils/validation.ts`).
-3. Teks kecil: "Opsional, membuat estimasi kalori lebih akurat. Tidak disimpan di server."
+1. `src/state/types.ts`: `Profile.body: BodyProfile | null`.
+2. `src/state/storage.ts`: profil lama di HP (belum punya `body`) di-upgrade menjadi `body: null`.
+3. `src/utils/validation.ts`: `parseBody()` dengan aturan yang sama dengan backend (rentang, dan
+   diisi ketiganya atau dikosongkan semua).
+4. `src/app/(tabs)/target.tsx`: bagian "Data tubuh (opsional)" berisi input tinggi dan umur, chip
+   jenis kelamin, serta teks privasi.
 
 **Checkpoint:** isi lalu simpan, tutup app, buka lagi, dan data masih ada (AsyncStorage). Nilai di
-luar rentang menampilkan pesan error.
+luar rentang atau isian yang hanya sebagian menampilkan pesan error dan tombol simpan nonaktif.
+Mengosongkan ketiganya boleh disimpan.
 
 **Belajar:** form terkontrol, validasi di sisi klien, state global.
 
-### 2.3 Layar rute: pilih aktivitas ⏳
+### 2.3 Layar rute: pilih aktivitas ✅
 **Tujuan:** pengguna melihat 3 pilihan dan memilih salah satu.
 
 **Dikerjakan:**
@@ -277,62 +280,192 @@ Setelah profil diisi, labelnya berubah menjadi "Dihitung dari profilmu". Badge t
 
 **Belajar:** komponen yang bisa dipakai ulang, state lokal (`useState`), turunan data.
 
-### 2.4 Titik awal: GPS atau pilih manual ⏳
+### 2.4 Titik awal: GPS atau pilih manual ✅
 **Tujuan:** rute dihitung dari posisi sungguhan, atau dari titik yang dipilih pengguna.
 
 **Dikerjakan:**
 1. Pasang `expo-location` (`npx expo install expo-location`), lalu tambahkan teks izin di `app.json`.
-2. Hook `use-start-location.ts` dengan pilihan:
-   - **Lokasi saya (GPS):** minta izin, lalu ambil koordinat.
-   - **Pilih manual:** pilih dari daftar titik awal.
-   - Izin ditolak atau GPS gagal → otomatis kembali ke pilihan manual dengan pesan yang ramah.
-3. Pemilih titik awal di layar rute, misalnya "Dari: Lokasi saya ▾".
+2. `src/data/places.ts`: daftar titik awal manual `START_POINTS` (Cihapit sebagai bawaan).
+3. State global `startChoice` (`{ mode: 'gps' }` atau `{ mode: 'manual', pointId }`), disimpan di
+   AsyncStorage: `types.ts`, `reducer.ts`, `storage.ts`, `app-state.tsx`.
+4. Hook `use-start-location.ts`:
+   - **Lokasi saya (GPS):** minta izin, pakai posisi terakhir bila masih baru, lalu ambil posisi
+     sekarang dengan batas waktu 8 detik.
+   - **Pilih manual:** koordinat dari `START_POINTS`.
+   - Izin ditolak atau GPS gagal → otomatis memakai titik bawaan dengan pesan yang ramah.
+5. `use-route.ts`, `use-terrain.ts`, `route-service.ts` menerima `origin`, tidak lagi selalu Cihapit.
+6. Tampilan: `src/components/start-picker.tsx` ("Dari: … · Ganti" + pop-up pilihan) di layar rute.
 
 **Checkpoint:** di HP lewat Expo Go, izinkan lokasi, dan jaraknya berubah sesuai posisi. Tolak izin,
-app tidak crash, dan pilihan manual muncul.
+app tidak crash, dan muncul pesan "Sementara memakai Cihapit". Pilih titik manual lain, jaraknya
+berubah, dan pilihan tetap tersimpan setelah app ditutup.
 
 **Belajar:** izin perangkat, kode async dengan fallback, hook buatan sendiri.
 
-### 2.5 Pilih destinasi ⏳
+### 2.5 Pilih destinasi ✅
 **Tujuan:** tujuan dipilih dari daftar tempat. Sementara dari `places.ts`, nanti dari API Salma
 (Fase 4).
 
-**Dikerjakan:** jarak di daftar "Tempat di sekitar" dihitung dari titik awal yang aktif, bukan angka
-tetap.
+**Dikerjakan:**
+1. `src/data/places.ts`: `distanceBetweenM()` (rumus haversine, jarak garis lurus di permukaan bumi)
+   dan `searchPlaces(category, radiusKm, origin)` yang menghitung ulang jarak dari `origin`.
+2. Layar Sekitar memakai `useStartLocation()` dan `StartPicker` yang sama dengan layar rute. Tombol
+   "Ubah lokasi" yang dulu hanya menampilkan "belum tersedia" diganti pemilih titik awal.
 
-**Checkpoint:** ganti titik awal, lalu urutan jarak di daftar ikut berubah.
+**Checkpoint:** ganti titik awal, lalu urutan jarak di daftar ikut berubah. Contoh: titik awal di
+dekat Gedung Sate → Taman Lansia (±300 m), Taman Cikapayang (±780 m), Taman Pustaka Bunga (±1,4 km).
+Titik awal di dekat Alun-alun → tidak ada taman dalam 2 km, dan "Cari lebih jauh" menampilkannya.
+
+> Catatan revisi (2.7): daftar titik awal manual (`START_POINTS`) di 2.4 sudah dihapus dan diganti
+> menandai titik awal langsung di peta.
+
+### 2.6 Revisi: peta OpenStreetMap asli, mode Olahraga dan Wisata 🔨
+**Tujuan:** peta ilustrasi diganti peta sungguhan. Pengguna bisa menaruh titik akhir sendiri dengan
+mengetuk peta (mode Olahraga). Mode Wisata menampilkan tempat jalan kaki di peta, sementara dari data
+contoh dan nanti dari API kelompok Salma (Fase 4.2).
+
+**Dikerjakan:**
+1. Paket `react-native-webview` (`npx expo install react-native-webview`).
+2. `src/components/osm-map/`: peta **Leaflet** dengan ubin resmi **OpenStreetMap**
+   (`tile.openstreetmap.org`, atribusi "© OpenStreetMap contributors"). HP memakai WebView
+   (`index.tsx`, `baseUrl` = domain kelompok sebagai Referer sesuai kebijakan ubin OSM), web memakai
+   iframe (`index.web.tsx`). Aplikasi mengirim penanda dan garis rute lewat `window.update(state)`,
+   peta mengirim balik ketukan (`press`, `marker`).
+3. `route-service.ts`: tujuan rute sekarang `RouteDestination` (tempat dari daftar **atau** titik
+   bebas `/rute/titik?lat=…&lng=…`). `RouteResult.geometry` membawa garis rute OSRM untuk digambar.
+4. Layar rute: peta asli dengan titik awal (hijau), titik akhir (oranye), dan garis rute. Untuk titik
+   bebas: tanpa tombol favorit dan tanpa petunjuk langkah contoh.
+5. Layar Sekitar: pilihan mode **Olahraga** (peta + ketuk untuk titik akhir + "Lihat rute, pace &
+   kalori") dan **Wisata** (kategori, penanda tempat di peta, daftar tempat).
+
+**Checkpoint:**
+- Di HP: tab Sekitar menampilkan peta OSM dengan titik awal. Ketuk peta, penanda oranye muncul, lalu
+  "Lihat rute, pace & kalori" membuka layar rute dengan garis rute dari titik awal ke titik itu.
+- Mode Wisata: penanda tempat muncul, dan mengetuk penanda membuka rute ke tempat itu.
+- Sudah dicek di browser (web): peta OSM, ketuk untuk titik akhir, mode Wisata. Layar rute di web
+  masih gagal memanggil API karena gateway belum mengirim header CORS (khusus browser, HP tidak
+  terpengaruh).
+
+**Belajar:** WebView dan komunikasi dua arah lewat pesan, file khusus platform (`.web.tsx`),
+kebijakan pemakaian ubin peta dan atribusi, parameter rute dinamis.
+
+### 2.7 Revisi: titik awal ditandai di peta 🔨
+**Tujuan:** daftar titik awal tetap (Cihapit, Kampus ITB, Gedung Sate, Alun-alun) dihapus. Titik awal
+sekarang hanya dua pilihan: **GPS HP**, atau **ditandai sendiri dengan mengetuk peta**.
+
+**Dikerjakan:**
+1. `src/state/types.ts`: `StartChoice = { mode: 'gps' } | { mode: 'manual'; lat; lng }`.
+2. `src/state/storage.ts`: data lama berformat `pointId` (daftar titik) otomatis kembali ke GPS.
+3. `src/data/places.ts`: `START_POINTS` dan `findStartPoint` dihapus.
+4. `src/hooks/use-start-location.ts`: mode manual memakai lat/lng yang ditandai, dengan label
+   "Titik pilihanmu di peta". GPS gagal → titik bawaan Bandung + saran "tandai titik awalmu di peta".
+5. `src/components/start-picker.tsx`: pop-up berisi "Lokasi saya" dan "Tandai di peta". Opsi kedua
+   membuka peta; ketuk untuk menaruh penanda, lalu "Pakai titik ini".
+
+**Checkpoint:** Ganti → Tandai di peta → ketuk peta → Pakai titik ini → tombol menjadi "Dari: Titik
+pilihanmu di peta", peta pindah ke titik itu, dan pilihan tetap ada setelah app ditutup. Sudah dicek
+di browser.
 
 ---
 
-## Fase 3: Akun dan data pengguna ⏳
+## Fase 3: Akun dan data pengguna ✅
 
 Bonus TST +10% (JWT + API key, pengguna hanya bisa mengakses datanya sendiri).
 
-### 3.1 Skema database PocketBase ⏳
-**Tujuan:** tabel `users`, `targets`, `walk_plans` dibuat lewat **migration** (file di repo),
-bukan diklik manual, supaya laptop dan STB selalu sama.
+**Rancangan (disepakati 29 Nov):** kata sandi disimpan dan dicek oleh koleksi bawaan PocketBase
+`users` (otomatis di-hash). JWT dibuat dan diperiksa oleh core-service (`JWT_SECRET`). core-service
+mengakses PocketBase dengan akun superuser, dan aturan "hanya data milik sendiri" dijaga di
+core-service berdasarkan `userId` di JWT. PocketBase tetap tertutup dari internet.
 
-**Checkpoint:** setelah `docker compose up -d --build` di STB, ketiga koleksi muncul di admin
-PocketBase.
+### 3.1 Setup: superuser, migration, rahasia, paket JWT ✅
+**Tujuan:** database dan kunci siap sebelum menulis kode login.
 
-### 3.2 Register dan login (JWT) ⏳
-`POST /auth/register`, `POST /auth/login`, middleware `requireUser`. Password di-hash.
+**Dikerjakan:**
+1. Superuser PocketBase:
+   `docker compose exec pocketbase /pb/pocketbase superuser upsert EMAIL PASS --dir=/pb/pb_data`
+   (laptop **dan** STB).
+2. `backend/pocketbase/pb_migrations/1795900000_create_profiles_walk_plans.js`, di-mount ke
+   `/pb/pb_migrations` lewat `docker-compose.yml`. PocketBase menjalankannya otomatis saat start.
+   - `profiles`: `user` (unik), `currentKg`, `goalKg`, `heightCm`, `ageYears`, `sex`,
+     `dailyWalkTargetM`.
+   - `walk_plans`: `user`, `destinationName`, `origin`, `destination`, `distanceM`, `activity`,
+     `durationMin`, `caloriesKcal`, `status` (`planned`/`completed`), `completedAt`.
+   - `users` bawaan PocketBase sudah punya `email`, `password` (ter-hash), dan `name`.
+   - Semua aturan API `null`: hanya superuser (core-service) yang bisa membaca dan menulis.
+3. `backend/.env` (laptop dan STB): `PB_ADMIN_EMAIL`, `PB_ADMIN_PASSWORD`, `JWT_SECRET`, diteruskan
+   ke core-service di `docker-compose.yml`. Nama variabelnya juga ditulis di `.env.example`.
+4. `npm i jsonwebtoken` dan `npm i -D @types/jsonwebtoken` di `core-service`.
 
-**Checkpoint:** login benar → dapat token. Token salah → `401`.
+**Catatan:** angka yang tidak diisi tersimpan sebagai `0` di PocketBase (bukan kosong), jadi
+core-service memperlakukan `0` sebagai "belum diisi".
 
-### 3.3 Profil dan target ⏳
-`GET/PATCH /me`, `GET/PUT /targets` (berat, target berat, target jalan harian).
+**Checkpoint:** admin UI `http://127.0.0.1:8093/_/` bisa login dengan superuser, dan koleksi
+`profiles` serta `walk_plans` muncul. Migration sudah diuji di PocketBase 0.40.6 sementara (29 Nov).
 
-### 3.4 Rencana jalan dan progres ⏳
-`POST/GET /walk-plans`, `GET /walk-plans/{id}`, `PATCH /walk-plans/{id}/complete`,
-`GET /progress/today`. Pengguna hanya bisa melihat datanya sendiri (`403` kalau milik orang lain).
+### 3.2 Register dan login (JWT) ✅
+- `infrastructure/pocketbase/pocketBaseClient.ts`: klien REST PocketBase, login superuser sekali lalu
+  token disimpan 30 menit. Error jaringan → `503 DATABASE_UNAVAILABLE`.
+- `infrastructure/pocketbase/repositories.ts`: `users`, `profiles`, `walk_plans` (ACL: format
+  PocketBase tidak keluar dari folder ini; angka `0` → `null`).
+- `infrastructure/jwt.ts`: `signToken` (HS256, berlaku 7 hari, `sub` = ID pengguna), `verifyToken`.
+- `application/account.ts` + `routes/account.ts`: `POST /api/auth/register` (201) dan
+  `POST /api/auth/login`. Kata sandi dicek oleh PocketBase (tersimpan ter-hash).
+- `interfaces/http/requireUser.ts`: wajib `Authorization: Bearer <JWT>`, ID pengguna disimpan di
+  `res.locals.userId`.
 
-**Checkpoint:** buat rencana, tandai selesai, lalu `progress/today` bertambah.
+### 3.3 Profil ✅
+`GET /api/me` (akun + profil) dan `PUT /api/me/profile` (berat sekarang, target, data tubuh
+semua-atau-tidak, target jalan harian; `null` = dikosongkan).
 
-### 3.5 App memakai akun sungguhan ⏳
-Login nyata (token disimpan aman), tombol "Mulai jalan" dan "Selesai", progres harian di beranda.
+### 3.4 Rencana jalan dan progres ✅
+- `POST /api/walk-plans` `{ origin, destination, destinationName?, activity }`: jarak, durasi, dan
+  kalori **dihitung ulang di server** memakai berat dan data tubuh dari profil (bukan dipercaya dari
+  app). Profil tanpa berat → `422 PROFILE_INCOMPLETE`.
+- `GET /api/walk-plans?status=&limit=`: riwayat milik sendiri.
+- `PATCH /api/walk-plans/{id}/complete`: hanya pemilik (`403 FORBIDDEN`), hanya sekali
+  (`409 WALK_PLAN_ALREADY_COMPLETED`), mengembalikan rencana + progres terbaru.
+- `GET /api/progress/today`: total jarak, kalori, jumlah selesai, sisa target (zona waktu
+  Asia/Jakarta, target bawaan 3 km).
 
-**Belajar:** autentikasi vs otorisasi, JWT, hashing password, kepemilikan data.
+**Diuji 29 Nov (lokal, 17 skenario):** daftar 201, email ganda 409, sandi salah 401, tanpa token 401,
+token palsu 401, profil, data tubuh sebagian 400, simpan rencana jog 2.258 m / 138 kkal, progres 0 →
+2.258 m, selesai dua kali 409, pengguna lain menyelesaikan rencana orang 403, pengguna lain melihat
+daftar kosong, simpan tanpa berat 422.
+
+### 3.5 App memakai akun sungguhan ✅
+- `ApiService`: `register`, `login`, `me`, `updateProfile`, `createWalkPlan`, `completeWalkPlan`,
+  `progressToday`; header `Authorization` otomatis; token ditolak → keluar otomatis.
+  `EXPO_PUBLIC_API_BASE_URL` (opsional) untuk menguji backend lokal.
+- `src/services/auth-service.ts`, layar Masuk dan Daftar memanggil API (pesan error dari server).
+- State: `User` punya `id` dan `token`; sesi tiruan lama otomatis diminta masuk lagi. Saat masuk,
+  profil dari server mengisi profil lokal. "Simpan target" juga mengirim profil ke akun.
+- Layar rute: "Mulai jalan/lari" → simpan rencana; "Selesai, sudah sampai" → progres hari ini.
+- Beranda: kartu "Jalan hari ini" dari `GET /progress/today`, diperbarui setiap layar dibuka.
+- Gateway: header **CORS** supaya versi web bisa memanggil API.
+
+**Diuji di browser (29 Nov, backend lokal):** sandi salah → "Email atau kata sandi salah."; akun demo
+masuk dan profil 68 → 62 kg terisi dari server; rute ke Taman Lansia dengan garis rute di peta;
+Mulai jalan → tersimpan; Selesai → "594 m dari 3 km, 29 kkal"; beranda menampilkan 1× selesai;
+Simpan target → "Tersimpan juga di akunmu."
+
+**Branch khusus STB: `deploy/backend`** (dibuat 29 Nov). Isinya hanya folder `backend/` dari `main`,
+supaya kode app, aset, dan dokumen tidak ikut ke STB. Branch ini **tidak diedit langsung**. Setelah
+perubahan backend masuk ke `main` dan di-push, perbarui dari laptop (Git Bash, root repo):
+`bash scripts/update-deploy-branch.sh --push`. Pindah STB ke branch ini cukup sekali:
+`cd /opt/FullyFilled && git fetch origin && git checkout -b deploy/backend origin/deploy/backend`
+(folder app hilang dari STB, `backend/.env` dan volume database tetap aman).
+
+**Deploy ke STB (wajib sebelum dipakai di HP):**
+1. `git pull` di `/opt/FullyFilled` (branch `deploy/backend`).
+2. `backend/.env` STB: isi `PB_ADMIN_EMAIL`, `PB_ADMIN_PASSWORD`, `JWT_SECRET` (buat yang **berbeda**
+   dari laptop) dan `INTAKELY_PARTNER_KEY`.
+3. `docker compose up -d --build` (migration berjalan otomatis), lalu
+   `docker compose exec pocketbase /pb/pocketbase superuser upsert <PB_ADMIN_EMAIL> <PB_ADMIN_PASSWORD> --dir=/pb/pb_data`.
+4. Daftarkan akun demo sekali: `POST /api/auth/register`
+   `{"name":"Demo","email":"demo@fullyfilled.app","password":"Demo1234","weightKg":68}`.
+
+**Belajar:** autentikasi vs otorisasi, JWT, hashing password, kepemilikan data, migration database,
+CORS.
 
 ---
 
@@ -347,8 +480,45 @@ Endpoint, format, auth, dan batas pemanggilan dari tiap kelompok. Dicatat di REA
 Ganti `src/data/places.ts`. Lewat ACL (ubah format mereka ke format kita), dengan timeout, cache,
 dan fallback.
 
-### 4.3 Gizi kelompok Dani → ide makan ⏳
-Ganti data tiruan di `src/data/recipes.ts`, juga dengan ACL dan fallback.
+### 4.3 Gizi kelompok Dani (Intakely) → ide makan 🔨
+API: `https://jensenhuang.stei.fun`, `GET /api/v1/ingredients?q=` dan `/api/v1/ingredients/compare`,
+header `X-API-Key` (partner key dari Dani, **hanya di `backend/.env`**), batas 2 request/detik per key.
+Data gizi dari USDA, **per 100 g**, nama makanan dalam bahasa Inggris.
+
+**Prinsip (versi sederhana, hanya yang wajib untuk syarat tugas):** app **tidak** memanggil Intakely
+langsung. Core service kita meneruskan permintaannya:
+- partner key hanya di server (`backend/.env`), tidak di app atau APK;
+- semua kegagalan Intakely (server mati, timeout, 401, 429, 5xx) diubah menjadi
+  `503 NUTRITION_UNAVAILABLE`, sehingga app tetap jalan;
+- setiap pemanggilan dicatat di log (`[intakely] … → status (durasi)`) sebagai bukti integrasi.
+
+**4.3a Backend ✅**
+1. `backend/.env`, `.env.example`, `docker-compose.yml`: `INTAKELY_PARTNER_KEY`.
+2. `config.ts`: `intakelyBaseUrl`, `intakelyKey` (boleh kosong, fitur gizi lalu 503).
+3. `domain/errors.ts` + `interfaces/http/errors.ts`: kode `NUTRITION_UNAVAILABLE` (503).
+4. `interfaces/http/routes/nutrition.ts`: `GET /api/nutrition?q=tempeh` meneruskan ke
+   `GET /api/v1/ingredients` milik Intakely dan mengembalikan jawabannya apa adanya.
+5. Daftarkan di `app.ts` dan daftar endpoint `root.ts`.
+
+Dites di lokal (29 Nov, server Dani sedang mati, Cloudflare 530): `q=tempeh` → `503
+NUTRITION_UNAVAILABLE`, `q` kosong → `400`, `/api/health` tetap `200`, log
+`[intakely] GET /api/v1/ingredients q="tempeh" → 530 (322 ms)`.
+
+**4.3b App ✅**
+1. `src/data/usda-names.ts`: kamus kecil nama bahan → kata kunci USDA (Tempe → `tempeh`, Bayam →
+   `spinach raw`, …). Bahan yang tidak ada di kamus dilewati.
+2. `src/services/ApiService.ts`: `ApiService.nutrition(query)` → `GET /api/nutrition?q=` milik kita.
+3. `src/hooks/use-ingredient-nutrition.ts`: ambil gizi tiap bahan **satu per satu** (batas Dani 2
+   request/detik). Gagal → status `unavailable`.
+4. `src/components/ingredient-nutrition.tsx` + layar resep: bagian "Gizi bahan (USDA) · per 100 g"
+   berisi kalori, protein, lemak, karbo tiap bahan, plus atribusi sumber.
+
+Dicek di browser: saat layanan gagal muncul "Data gizi USDA sedang tidak tersedia…" dan layar resep
+tetap normal; dengan data contoh dari dokumen Dani, baris Telur (143 kkal) dan Bayam (23 kkal)
+tampil.
+
+**Checkpoint:** setelah server Dani hidup, `GET /api/nutrition?q=tempeh` mengembalikan
+`source: "usda"` dan daftar `items` berisi gizi tempeh.
 
 ### 4.4 Layanan integrasi dan bukti ⏳
 Alur gabungan: tempat (Salma) → rute dan kalori (kita) → makanan (Dani). Log setiap pemanggilan

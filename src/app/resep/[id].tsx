@@ -6,6 +6,7 @@ import Animated, { FadeInDown, ReduceMotion } from 'react-native-reanimated';
 
 import { NyamHeadline, NyamSays, SectionTitle } from '@/components/blocks';
 import { Ingredients, Macros, MenuCard } from '@/components/cards';
+import { IngredientNutritionSection } from '@/components/ingredient-nutrition';
 import { Nyam } from '@/components/nyam';
 import { Screen } from '@/components/screen';
 import { Badge } from '@/components/ui/badge';
@@ -14,6 +15,7 @@ import { cardSurface } from '@/components/ui/card';
 import { Text } from '@/components/ui/text';
 import { colors, gradients, radius } from '@/constants/theme';
 import { findRecipeById, RECIPES } from '@/data/recipes';
+import { useIngredientNutrition } from '@/hooks/use-ingredient-nutrition';
 import { useAppState } from '@/state/app-state';
 import { describeMeal } from '@/utils/recommend';
 
@@ -22,6 +24,8 @@ export default function RecipeScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { profile, favorites, toggleFavorite, chooseMeal } = useAppState();
   const recipe = findRecipeById(id);
+  // Hook harus dipanggil sebelum `return` mana pun; resep tidak dikenal → daftar bahan kosong.
+  const nutrition = useIngredientNutrition(recipe?.items.map((item) => item.name) ?? []);
 
   if (!recipe) {
     return (
@@ -109,6 +113,7 @@ export default function RecipeScreen() {
       <Macros meal={meal} />
       <SectionTitle action={`${meal.ownedCount} dari ${meal.total} ada`} title="Bahan" />
       <Ingredients meal={meal} />
+      <IngredientNutritionSection state={nutrition} />
 
       <SectionTitle action={`${recipe.steps.length} langkah`} title="Cara masak" />
       {recipe.steps.map((step, index) => (
@@ -148,7 +153,7 @@ export default function RecipeScreen() {
         title="Selamat masak!"
       />
       <Text color={colors.mutedForeground} variant="caption">
-        Angka gizi adalah perkiraan ilustratif.
+        Angka gizi per porsi adalah perkiraan ilustratif. Gizi per bahan diambil dari USDA.
       </Text>
 
       {similar ? (

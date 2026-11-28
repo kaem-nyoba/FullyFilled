@@ -1,5 +1,14 @@
 import { findPlaceById, USER_LOCATION, type Place } from '@/data/places';
-import { ApiError, ApiService, type WalkEstimate } from '@/services/ApiService';
+import {
+  ApiError,
+  ApiService,
+  type ActivityEstimate,
+  type BodyProfile,
+  type CalorieMethod,
+  type LatLng,
+  type TerrainResult,
+  type WalkEstimate,
+} from '@/services/ApiService';
 export type RouteStepKind = 'straight' | 'turn-right' | 'arrive';
 
 export type RouteStep = {
@@ -17,9 +26,61 @@ export type RouteResult = {
   /** Estimasi berjalan kaki, dalam menit. */
   minutes: number;
   caloriesKcal?: number;
+  /** Jalan santai, lari pelan, lari sedang. Kosong untuk rute contoh. */
+  activities: ActivityEstimate[];
+  calorieMethod: CalorieMethod;
+  /** Garis rute dari OSRM (GeoJSON, [lng, lat]). Kosong untuk rute contoh. */
+  geometry: number[][];
   steps: RouteStep[];
-  
 };
+
+export type Terrain = TerrainResult['terrain'];
+
+/** Tujuan rute: tempat dari daftar, atau titik bebas yang diketuk di peta. */
+export type RouteDestination = {
+  id: string;
+  name: string;
+  address: string;
+  lat: number;
+  lng: number;
+};
+
+/** id rute untuk titik bebas: /rute/titik?lat=…&lng=… */
+export const CUSTOM_DESTINATION_ID = 'titik';
+
+export function placeDestination(place: Place): RouteDestination {
+  return { id: place.id, name: place.name, address: place.address, lat: place.lat, lng: place.lng };
+}
+
+export function customDestination(lat: number, lng: number): RouteDestination {
+  return {
+    id: CUSTOM_DESTINATION_ID,
+    name: 'titik pilihanmu',
+    address: `${lat.toFixed(5)}, ${lng.toFixed(5)}`,
+    lat,
+    lng,
+  };
+}
+
+/** Membaca tujuan dari parameter layar rute. null bila tidak dikenal atau koordinatnya rusak. */
+export function destinationFromParams(
+  id: string | undefined,
+  lat?: string,
+  lng?: string,
+): RouteDestination | null {
+  if (id === CUSTOM_DESTINATION_ID) {
+    const latitude = Number(lat);
+    const longitude = Number(lng);
+    const valid =
+      Number.isFinite(latitude) &&
+      Number.isFinite(longitude) &&
+      Math.abs(latitude) <= 90 &&
+      Math.abs(longitude) <= 180;
+    return valid ? customDestination(latitude, longitude) : null;
+  }
+  const place = id ? findPlaceById(id) : undefined;
+  return place ? placeDestination(place) : null;
+}
 
 export class RouteError extends Error {
   constructor(message: string) {
@@ -55,6 +116,9 @@ export function buildRoute(place: Place): RouteResult {
     address: place.address,
     distanceMeters: total,
     minutes: Math.max(1, Math.round(total / WALKING_METERS_PER_MINUTE)),
+    activities: [],
+    calorieMethod: 'standard',
+    geometry: [],
     steps: [
       {
         id: 'straight',
@@ -79,21 +143,43 @@ export function buildRoute(place: Place): RouteResult {
 }
 
 type FetchRouteOptions = {
+  /** Titik awal rute (GPS atau pilihan manual). Bawaan: Cihapit. */
+  origin?: LatLng;
   signal?: AbortSignal;
   /** Berat pengguna untuk menghitung kalori. */
   weightKg?: number;
+  /** Data tubuh opsional dari profil; null = estimasi umum. */
+  body?: BodyProfile | null;
 };
 
 const DEFAULT_WEIGHT_KG = 65;
 
+/** Rute kosong untuk titik bebas: tidak ada teks langkah contoh. */
+function emptyRoute(destination: RouteDestination): RouteResult {
+  return {
+    placeId: destination.id,
+    destinationName: destination.name,
+    address: destination.address,
+    distanceMeters: 0,
+    minutes: 0,
+    activities: [],
+    calorieMethod: 'standard',
+    geometry: [],
+    steps: [],
+  };
+}
+
 /** Memakai angka asli dari API, sementara teks langkah tetap dari rute contoh. */
 function withApiEstimate(base: RouteResult, estimate: WalkEstimate): RouteResult {
-  const scale = estimate.distanceM / base.distanceMeters;
+  const scale = base.distanceMeters > 0 ? estimate.distanceM / base.distanceMeters : 1;
   return {
     ...base,
     distanceMeters: estimate.distanceM,
     minutes: estimate.durationMin,
     caloriesKcal: estimate.estimatedCaloriesKcal,
+    activities: estimate.activities,
+    calorieMethod: estimate.calorieMethod,
+    geometry: estimate.route.geometry.coordinates,
     steps: base.steps.map((step) => ({
       ...step,
       distanceMeters: roundTo50(step.distanceMeters * scale),
@@ -103,22 +189,41 @@ function withApiEstimate(base: RouteResult, estimate: WalkEstimate): RouteResult
 
 /** Mengambil rute jalan kaki dari core service FullyFilled (POST /walk-plans/estimate). */
 export async function fetchRoute(
-  placeId: string,
-  { signal, weightKg = DEFAULT_WEIGHT_KG }: FetchRouteOptions = {},
+  destination: RouteDestination,
+  { origin = USER_LOCATION, signal, weightKg = DEFAULT_WEIGHT_KG, body }: FetchRouteOptions = {},
 ): Promise<RouteResult> {
-  const place = findPlaceById(placeId);
-  if (!place) throw new RouteError('Tempat tidak ditemukan.');
-  if (place.id === FAILING_PLACE_ID) throw new RouteError('Layanan rute tidak merespons.');
+  if (destination.id === FAILING_PLACE_ID) throw new RouteError('Layanan rute tidak merespons.');
+  const place = findPlaceById(destination.id);
 
   try {
     const estimate = await ApiService.estimateWalk(
-      { origin: USER_LOCATION, destination: { lat: place.lat, lng: place.lng }, weightKg },
+      {
+        origin,
+        destination: { lat: destination.lat, lng: destination.lng },
+        weightKg,
+        body: body ?? undefined,
+      },
       signal,
     );
-    return withApiEstimate(buildRoute(place), estimate);
+    return withApiEstimate(place ? buildRoute(place) : emptyRoute(destination), estimate);
   } catch (error) {
     if (signal?.aborted) throw error;
     if (error instanceof ApiError) throw new RouteError(error.message);
     throw error;
   }
+}
+
+/** Penilaian trek dari POST /walk-plans/terrain. null untuk tempat yang sengaja dibuat gagal. */
+export async function fetchTerrain(
+  destination: RouteDestination,
+  origin: LatLng,
+  signal?: AbortSignal,
+): Promise<Terrain | null> {
+  if (destination.id === FAILING_PLACE_ID) return null;
+  const result = await ApiService.terrain(
+    origin,
+    { lat: destination.lat, lng: destination.lng },
+    signal,
+  );
+  return result.terrain;
 }

@@ -18,6 +18,7 @@ import Svg, { Defs, Ellipse, RadialGradient, Stop } from 'react-native-svg';
 import { ListRow, NyamHeadline, NyamSays, SectionTitle, StatRow } from '@/components/blocks';
 import { MenuCard, PlaceCard } from '@/components/cards';
 import { Nyam } from '@/components/nyam';
+import { ProgressCard } from '@/components/progress-card';
 import { Screen, type ScreenProps } from '@/components/screen';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -26,6 +27,7 @@ import { PressableScale } from '@/components/ui/pressable-scale';
 import { Text } from '@/components/ui/text';
 import { colors, gradients, radius, shadows } from '@/constants/theme';
 import { searchPlaces } from '@/data/places';
+import { useProgressToday } from '@/hooks/use-progress-today';
 import { buildRoute } from '@/services/route-service';
 import { useAppState } from '@/state/app-state';
 import { todayKey } from '@/utils/date';
@@ -93,6 +95,7 @@ const JOURNEY = [
 export default function HomeScreen() {
   const router = useRouter();
   const { user, profile, chosenMeal } = useAppState();
+  const progress = useProgressToday();
   const name = user?.name ?? 'Teman';
 
   const header: Pick<ScreenProps, 'title' | 'left' | 'right' | 'dock'> = {
@@ -195,6 +198,8 @@ export default function HomeScreen() {
           </Text>
         </Card>
       </PressableScale>
+
+      <ProgressCard state={progress} />
 
       <SectionTitle action={`${done} dari 2 selesai`} title="Rencana hari ini" />
       <ListRow

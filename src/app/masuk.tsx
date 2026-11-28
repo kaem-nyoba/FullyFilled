@@ -11,9 +11,10 @@ import { Input } from '@/components/ui/input';
 import { Text } from '@/components/ui/text';
 import { colors } from '@/constants/theme';
 import { DEMO_ACCOUNT } from '@/data/options';
+import { authErrorMessage, isApiError, loginWithPassword } from '@/services/auth-service';
 import { useAppState } from '@/state/app-state';
 import { notify } from '@/utils/dialog';
-import { displayNameFromEmail, validateLogin, type LoginErrors } from '@/utils/validation';
+import { validateLogin, type LoginErrors } from '@/utils/validation';
 
 export default function LoginScreen() {
   const router = useRouter();
@@ -21,14 +22,30 @@ export default function LoginScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [errors, setErrors] = useState<LoginErrors>({});
+  const [busy, setBusy] = useState(false);
+  const [serverError, setServerError] = useState<string | null>(null);
   const errorCount = Object.values(errors).filter(Boolean).length;
   const hasErrors = errorCount > 0;
 
-  const enter = (address: string, secret: string) => {
+  const enter = async (address: string, secret: string) => {
     const found = validateLogin(address, secret);
     setErrors(found);
-    if (Object.keys(found).length > 0) return;
-    signIn({ email: address.trim(), name: displayNameFromEmail(address) });
+    setServerError(null);
+    if (Object.keys(found).length > 0 || busy) return;
+
+    setBusy(true);
+    try {
+      const { user, profile } = await loginWithPassword(address, secret);
+      signIn(user, profile);
+    } catch (error) {
+      if (isApiError(error, 'INVALID_CREDENTIALS')) {
+        setErrors({ password: 'Email atau kata sandi salah.' });
+      } else {
+        setServerError(authErrorMessage(error));
+      }
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -89,10 +106,25 @@ export default function LoginScreen() {
             Lupa kata sandi?
           </Text>
         </Pressable>
-        <Button label="Masuk" onPress={() => enter(email, password)} testID="login-submit" />
+        {serverError ? (
+          <Text color={colors.destructive} testID="login-server-error" variant="caption">
+            {serverError}
+          </Text>
+        ) : null}
         <Button
+          disabled={busy}
+          label={busy ? 'Sedang masuk…' : 'Masuk'}
+          onPress={() => enter(email, password)}
+          testID="login-submit"
+        />
+        <Button
+          disabled={busy}
           label="Pakai akun demo"
-          onPress={() => enter(DEMO_ACCOUNT.email, DEMO_ACCOUNT.password)}
+          onPress={() => {
+            setEmail(DEMO_ACCOUNT.email);
+            setPassword(DEMO_ACCOUNT.password);
+            void enter(DEMO_ACCOUNT.email, DEMO_ACCOUNT.password);
+          }}
           testID="login-demo"
           variant="ghost"
         />

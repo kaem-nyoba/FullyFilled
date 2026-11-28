@@ -32,6 +32,12 @@
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 76
         }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "FullyFilled memakai lokasimu untuk menghitung rute jalan atau lari ke tempat tujuan."
+        }
       ]
     ],
     "experiments": {

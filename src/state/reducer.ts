@@ -5,6 +5,7 @@ export const emptyData: PersistedState = {
   profile: null,
   favorites: { meals: [], places: [] },
   chosenMeal: null,
+  startChoice: { mode: 'gps' },
 };
 
 export const initialState: AppState = { hydrated: false, ...emptyData };
@@ -29,5 +30,7 @@ export function appReducer(state: AppState, action: AppAction): AppState {
     }
     case 'choose-meal':
       return { ...state, chosenMeal: action.meal };
-  }
+    case 'set-start':
+      return { ...state, startChoice: action.choice };  
+    }
 }

@@ -10,6 +10,8 @@ import {
 } from 'lucide-react-native';
 import { useRef, useState, type Ref } from 'react';
 import { TextInput, View, type ScrollViewInstance, type TextInputInstance } from 'react-native';
+import { Input } from '@/components/ui/input';
+import type { BodyProfile } from '@/services/ApiService';
 
 import { ListRow, NyamSays, SectionTitle, StatRow } from '@/components/blocks';
 import { Nyam } from '@/components/nyam';
@@ -32,7 +34,7 @@ import { useAppState } from '@/state/app-state';
 import type { Profile, Reminders } from '@/state/types';
 import { confirmAction } from '@/utils/dialog';
 import { formatKg, formatNumber, WEEKLY_PACE_KG, weeksToGoal } from '@/utils/target';
-import { MAX_WEIGHT_KG, MIN_WEIGHT_KG, parseWeight } from '@/utils/validation';
+import { MAX_WEIGHT_KG, MIN_WEIGHT_KG, parseBody, parseWeight } from '@/utils/validation';
 
 /** Menjaga urutan sesuai daftar pilihan, bukan urutan ketukan. */
 function toggle(selected: readonly string[], value: string, order: readonly string[]) {
@@ -130,6 +132,11 @@ function WeightTile({
   );
 }
 
+const SEX_OPTIONS = [
+  { value: 'male', label: 'Laki-laki' },
+  { value: 'female', label: 'Perempuan' },
+] as const;
+
 const REMINDERS = [
   {
     key: 'water',
@@ -156,7 +163,7 @@ const REMINDERS = [
 
 export default function TargetScreen() {
   const router = useRouter();
-  const { profile, saveProfile, signOut } = useAppState();
+  const { profile, saveProfile, profileSync, signOut } = useAppState();
   const scrollRef = useRef<ScrollViewInstance>(null);
   const currentRef = useRef<TextInputInstance>(null);
 
@@ -168,18 +175,23 @@ export default function TargetScreen() {
   const [reminders, setReminders] = useState<Reminders>(
     profile?.reminders ?? { water: true, move: true, cook: false },
   );
+  const [heightText, setHeightText] = useState(profile?.body ? String(profile.body.heightCm) : '');
+  const [ageText, setAgeText] = useState(profile?.body ? String(profile.body.ageYears) : '');
+  const [sex, setSex] = useState<BodyProfile['sex'] | null>(profile?.body?.sex ?? null);
   const [saved, setSaved] = useState<Profile | null>(null);
 
   const currentKg = parseWeight(currentText);
   const goalKg = parseWeight(goalText);
   const valid = currentKg !== null && goalKg !== null;
+  const { body, errors: bodyErrors } = parseBody(heightText, ageText, sex);
+  const bodyValid = Object.keys(bodyErrors).length === 0;
   const weeks = valid ? weeksToGoal(currentKg, goalKg) : 0;
   const difference = valid ? Math.abs(currentKg - goalKg) : 0;
 
-  const save = () => {
-    if (currentKg === null || goalKg === null) return;
+    const save = () => {
+    if (currentKg === null || goalKg === null || !bodyValid) return;
     setSaved(
-      saveProfile({ currentKg, goalKg, ingredients, activities, restrictions, reminders }),
+      saveProfile({ currentKg, goalKg, ingredients, activities, restrictions, reminders, body }),
     );
   };
 
@@ -290,7 +302,55 @@ export default function TargetScreen() {
         selected={restrictions.length === 0 ? [NO_RESTRICTION] : restrictions}
         title="Pantangan makan"
       />
-
+      <SectionTitle title="Data tubuh (opsional)" />
+      <Text color={colors.mutedForeground} variant="caption">
+        Bikin estimasi kalori lebih pas. Isi ketiganya atau kosongkan semua. Datanya tersimpan di HP-mu
+        dan hanya dipakai untuk menghitung, tidak disimpan di server.
+      </Text>
+      <View style={{ flexDirection: 'row', gap: 10 }}>
+        <View style={{ flex: 1 }}>
+          <Input
+            error={bodyErrors.heightCm}
+            inputMode="numeric"
+            keyboardType="number-pad"
+            label="Tinggi (cm)"
+            maxLength={3}
+            onChangeText={setHeightText}
+            placeholder="160"
+            testID="height-cm"
+            value={heightText}
+          />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Input
+            error={bodyErrors.ageYears}
+            inputMode="numeric"
+            keyboardType="number-pad"
+            label="Umur (tahun)"
+            maxLength={3}
+            onChangeText={setAgeText}
+            placeholder="21"
+            testID="age-years"
+            value={ageText}
+          />
+        </View>
+      </View>
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        {SEX_OPTIONS.map((option) => (
+          <Chip
+            key={option.value}
+            label={option.label}
+            onPress={() => setSex((current) => (current === option.value ? null : option.value))}
+            selected={sex === option.value}
+            testID={`chip-sex-${option.value}`}
+          />
+        ))}
+      </View>
+      {bodyErrors.sex ? (
+        <Text color={colors.destructive} variant="caption">
+          {bodyErrors.sex}
+        </Text>
+      ) : null}
       <SectionTitle title="Pengingat" />
       {REMINDERS.map((item) => (
         <ListRow
@@ -319,13 +379,13 @@ export default function TargetScreen() {
         mood="sleeping"
         title="Istirahat juga penting"
       />
-      <Button disabled={!valid} label="Simpan target" onPress={save} testID="save-target" />
+      <Button disabled={!valid || !bodyValid} label="Simpan target" onPress={save} testID="save-target" />
       <Button
         label="Keluar dari akun"
         onPress={() =>
           confirmAction(
             'Keluar dari FullyFilled?',
-            'Data target dan favorit di perangkat ini akan dihapus.',
+            'Data di perangkat ini akan dihapus. Profil dan riwayat jalanmu tetap aman di akun.',
             'Keluar',
             signOut,
           )
@@ -343,6 +403,15 @@ export default function TargetScreen() {
             </Text>
             <Text center color={colors.mutedForeground}>
               {`${formatKg(saved.currentKg)} → ${formatKg(saved.goalKg)}, santai aja. Ide makan dari bahan pilihanmu sudah siap.`}
+            </Text>
+            <Text center color={colors.mutedForeground} testID="profile-sync" variant="caption">
+              {profileSync === 'syncing'
+                ? 'Menyimpan ke akunmu…'
+                : profileSync === 'synced'
+                  ? 'Tersimpan juga di akunmu.'
+                  : profileSync === 'failed'
+                    ? 'Tersimpan di HP, tapi belum terkirim ke akunmu. Coba simpan lagi nanti.'
+                    : ''}
             </Text>
             <View style={{ alignSelf: 'stretch', gap: 10, marginTop: 6 }}>
               <Button

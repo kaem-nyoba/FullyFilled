@@ -1,5 +1,19 @@
-const BASE_URL = 'https://inggrisbng2.stei.site/api';
+/** Bawaan: API publik di STB. Untuk menguji backend lokal: EXPO_PUBLIC_API_BASE_URL=http://localhost/api */
+const BASE_URL = process.env.EXPO_PUBLIC_API_BASE_URL || 'https://inggrisbng2.stei.site/api';
 const API_KEY = process.env.EXPO_PUBLIC_FULLYFILLED_API_KEY ?? '';
+
+/** Token JWT pengguna yang sedang masuk. Diatur oleh state aplikasi. */
+let authToken: string | null = null;
+/** Dipanggil bila server menolak token (kedaluwarsa atau tidak valid). */
+let onUnauthorized: (() => void) | null = null;
+
+export function setAuthToken(token: string | null) {
+  authToken = token;
+}
+
+export function setUnauthorizedHandler(handler: (() => void) | null) {
+  onUnauthorized = handler;
+}
 const TIMEOUT_MS = 10000;
 
 export type LatLng = { lat: number; lng: number };
@@ -48,6 +62,57 @@ export type TerrainResult = {
   };
 };
 
+/** Gizi per 100 g dari USDA. null = data tidak tersedia (berbeda dengan 0). */
+export type NutrientsPer100g = {
+  caloriesKcal: number | null;
+  proteinG: number | null;
+  fatG: number | null;
+  carbsG: number | null;
+};
+
+/** Jawaban GET /nutrition (diteruskan apa adanya dari API Intakely kelompok Dani). */
+export type NutritionSearchResult = {
+  source: 'usda' | 'sample';
+  items: { id: string; fdcId?: number; name: string; per100g: NutrientsPer100g }[];
+};
+
+export type AccountUser = { id: string; name: string; email: string };
+
+export type AuthResponse = { token: string; expiresIn: number; user: AccountUser };
+
+/** Profil di server. null = belum diisi. */
+export type ServerProfile = {
+  currentKg: number | null;
+  goalKg: number | null;
+  heightCm: number | null;
+  ageYears: number | null;
+  sex: 'male' | 'female' | null;
+  dailyWalkTargetM: number | null;
+};
+
+export type SavedWalkPlan = {
+  id: string;
+  destinationName: string | null;
+  origin: LatLng;
+  destination: LatLng;
+  distanceM: number;
+  activity: ActivityType;
+  durationMin: number;
+  caloriesKcal: number;
+  status: 'planned' | 'completed';
+  createdAt: string;
+  completedAt: string | null;
+};
+
+export type DailyProgress = {
+  date: string;
+  walkedM: number;
+  burnedKcal: number;
+  completedWalks: number;
+  dailyTargetM: number;
+  remainingM: number;
+};
+
 export class ApiError extends Error {
   constructor(
     public status: number,
@@ -76,7 +141,11 @@ async function request<T>(path: string, { method = 'GET', body, signal }: Reques
   try {
     res = await fetch(`${BASE_URL}${path}`, {
       method,
-      headers: { 'Content-Type': 'application/json', 'X-API-Key': API_KEY },
+      headers: {
+        'Content-Type': 'application/json',
+        'X-API-Key': API_KEY,
+        ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
+      },
       body: body === undefined ? undefined : JSON.stringify(body),
       signal: controller.signal,
     });
@@ -93,6 +162,8 @@ async function request<T>(path: string, { method = 'GET', body, signal }: Reques
 
   const data = await res.json().catch(() => null);
   if (!res.ok) {
+    // Token ditolak padahal kita sedang masuk: sesi berakhir, minta masuk lagi.
+    if (res.status === 401 && authToken && data?.error?.code === 'UNAUTHORIZED') onUnauthorized?.();
     throw new ApiError(
       res.status,
       data?.error?.code ?? 'UNKNOWN_ERROR',
@@ -112,6 +183,38 @@ export const ApiService = {
       body: { origin, destination, weightKg, ...body },
       signal,
     }),
+
+  // --- Akun (JWT) ---
+  register: (input: { name: string; email: string; password: string; weightKg?: number }) =>
+    request<AuthResponse>('/auth/register', { method: 'POST', body: input }),
+
+  login: (email: string, password: string) =>
+    request<AuthResponse>('/auth/login', { method: 'POST', body: { email, password } }),
+
+  me: () => request<{ user: AccountUser; profile: ServerProfile }>('/me'),
+
+  updateProfile: (profile: ServerProfile) =>
+    request<ServerProfile>('/me/profile', { method: 'PUT', body: profile }),
+
+  // --- Rencana jalan tersimpan (wajib masuk) ---
+  createWalkPlan: (input: {
+    origin: LatLng;
+    destination: LatLng;
+    destinationName?: string;
+    activity: ActivityType;
+  }) => request<SavedWalkPlan>('/walk-plans', { method: 'POST', body: input }),
+
+  completeWalkPlan: (id: string) =>
+    request<{ walkPlan: SavedWalkPlan; progress: DailyProgress }>(
+      `/walk-plans/${encodeURIComponent(id)}/complete`,
+      { method: 'PATCH' },
+    ),
+
+  progressToday: (signal?: AbortSignal) => request<DailyProgress>('/progress/today', { signal }),
+
+  /** Gizi makanan per 100 g. `query` dalam bahasa Inggris, mis. "tempeh". */
+  nutrition: (query: string, signal?: AbortSignal) =>
+    request<NutritionSearchResult>(`/nutrition?q=${encodeURIComponent(query)}`, { signal }),
 
   terrain: (origin: LatLng, destination: LatLng, signal?: AbortSignal) =>
     request<TerrainResult>('/walk-plans/terrain', {
