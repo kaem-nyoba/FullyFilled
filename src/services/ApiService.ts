@@ -4,11 +4,48 @@ const TIMEOUT_MS = 10000;
 
 export type LatLng = { lat: number; lng: number };
 
+export type ActivityType = 'walk' | 'jog' | 'run';
+export type CalorieMethod = 'standard' | 'personalized';
+
+/** Data tubuh opsional untuk kalori personal. Dikirim ketiganya atau tidak sama sekali. */
+export type BodyProfile = { heightCm: number; ageYears: number; sex: 'male' | 'female' };
+
+export type ActivityEstimate = {
+  activity: ActivityType;
+  label: string;
+  speedKmh: number;
+  paceMinPerKm: number;
+  durationMin: number;
+  caloriesKcal: number;
+};
+
 export type WalkEstimate = {
   distanceM: number;
   durationMin: number;
   estimatedCaloriesKcal: number;
+  calorieMethod: CalorieMethod;
+  activities: ActivityEstimate[];
   route: { provider: 'osrm'; geometry: { type: 'LineString'; coordinates: number[][] } };
+};
+
+export type EstimateInput = {
+  origin: LatLng;
+  destination: LatLng;
+  weightKg: number;
+  body?: BodyProfile;
+};
+
+export type TerrainResult = {
+  distanceM: number;
+  terrain: {
+    level: 'flat' | 'moderate' | 'hilly';
+    label: string;
+    recommended: boolean;
+    elevationGainM: number;
+    elevationLossM: number;
+    elevationChangePerKm: number;
+    source: 'open-meteo';
+  };
 };
 
 export class ApiError extends Error {
@@ -69,10 +106,17 @@ export const ApiService = {
   health: (signal?: AbortSignal) =>
     request<{ status: 'ok' | 'degraded'; database: 'ok' | 'down' }>('/health', { signal }),
 
-  estimateWalk: (origin: LatLng, destination: LatLng, weightKg: number, signal?: AbortSignal) =>
+  estimateWalk: ({ origin, destination, weightKg, body }: EstimateInput, signal?: AbortSignal) =>
     request<WalkEstimate>('/walk-plans/estimate', {
       method: 'POST',
-      body: { origin, destination, weightKg },
+      body: { origin, destination, weightKg, ...body },
+      signal,
+    }),
+
+  terrain: (origin: LatLng, destination: LatLng, signal?: AbortSignal) =>
+    request<TerrainResult>('/walk-plans/terrain', {
+      method: 'POST',
+      body: { origin, destination },
       signal,
     }),
 };
