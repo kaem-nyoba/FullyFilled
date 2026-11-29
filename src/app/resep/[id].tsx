@@ -2,7 +2,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Heart } from 'lucide-react-native';
 import { View } from 'react-native';
-import Animated, { FadeInDown, ReduceMotion } from 'react-native-reanimated';
+import Animated, { Easing, FadeInDown, ReduceMotion } from 'react-native-reanimated';
 
 import { NyamHeadline, NyamSays, SectionTitle } from '@/components/blocks';
 import { Ingredients, Macros, MenuCard } from '@/components/cards';
@@ -78,7 +78,9 @@ export default function RecipeScreen() {
       testID="recipe"
       title="Resep"
     >
-      <Animated.View entering={FadeInDown.duration(420).reduceMotion(ReduceMotion.System)}>
+      <Animated.View entering={FadeInDown.duration(300)
+        .easing(Easing.bezier(0.23, 1, 0.32, 1))
+        .reduceMotion(ReduceMotion.System)}>
         <LinearGradient
           colors={gradients.recipe}
           end={{ x: 1, y: 1 }}

@@ -54,6 +54,8 @@ export const shadows = {
   soft: '0 8px 24px rgba(11, 93, 46, 0.08)',
   glow: '0 10px 22px rgba(21, 128, 61, 0.30)',
   floating: '0 14px 34px rgba(11, 93, 46, 0.16)',
+  /** Bayangan kecil untuk kenop switch. */
+  knob: '0 1px 3px rgba(11, 40, 24, 0.22)',
 } as const;
 
 /** Gradasi latar. `soft` untuk semua halaman, `auth` hanya untuk kenalan, masuk, dan daftar. */
