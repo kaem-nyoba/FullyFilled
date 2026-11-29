@@ -7,23 +7,27 @@ info:
     Menghitung rute jalan kaki (lewat OSRM), durasi, pace, dan kalori untuk jalan santai, lari pelan,
     dan lari sedang, rekomendasi trek dari elevasi (lewat Open-Meteo), dan progres target harian.
 
+    Panduan untuk kelompok lain: `backend/PANDUAN-INTEGRASI.md`.
+
     **Atribusi data:** rute © OpenStreetMap contributors (lewat OSRM); elevasi dari Open-Meteo.com (CC BY 4.0).
 
     **Konvensi**
     - Nama field dan kode error memakai bahasa Inggris (camelCase untuk field, UPPER_SNAKE_CASE untuk kode error).
     - Teks `message` di error memakai bahasa Indonesia karena ditampilkan ke pengguna aplikasi.
-    - Koordinat selalu `{ "lat": ..., "lng": ... }` (latitude dulu). Urutan `lng,lat` milik OSRM
-      tidak pernah keluar dari service ini.
+    - Koordinat selalu `{ "lat": ..., "lng": ... }` (latitude dulu). Satu-satunya pengecualian adalah
+      `route.geometry` yang memakai GeoJSON (`[lng, lat]`).
     - Satuan ditulis di akhir nama field: `distanceM` (meter), `durationMin` (menit), `weightKg`, `caloriesKcal`.
     - Waktu memakai format ISO 8601 UTC, misalnya `2026-11-23T08:00:00.000Z`.
 
     **Autentikasi**
-    - Pengguna aplikasi: `Authorization: Bearer <JWT>` dari `POST /auth/login`.
-    - Kelompok lain (server ke server): header `X-API-Key`, satu kunci per kelompok. Hubungi kelompok inggrisbng2.
+    - Semua endpoint kecuali `/` dan `/health` wajib header `X-API-Key`, satu kunci per kelompok.
+      Hubungi kelompok inggrisbng2.
+    - Endpoint data pengguna juga wajib `Authorization: Bearer <JWT>` dari `POST /auth/login`
+      atau `POST /auth/register`. Token berlaku 7 hari.
 
     **Batas pemanggilan**
     10 request/detik per IP asli (header `CF-Connecting-IP`), dengan toleransi lonjakan 20 request.
-    Kelebihan dijawab `429 TOO_MANY_REQUESTS`.
+    Kelebihan dijawab `429 TOO_MANY_REQUESTS`. Body maksimal 100 KB, request ditunggu maksimal 15 detik.
   contact:
     name: Kelompok inggrisbng2 (FullyFilled)
 
@@ -35,16 +39,32 @@ servers:
 
 tags:
   - name: System
+  - name: Walk plans
+    description: Estimasi dan penilaian trek, cukup API key
+  - name: Nutrition
+  - name: Trails
   - name: Auth
   - name: Profile
-  - name: Targets
-  - name: Walk plans
+  - name: Saved walk plans
+    description: Rencana jalan tersimpan milik pengguna, API key + JWT
   - name: Progress
 
 security:
-  - BearerAuth: []
+  - ApiKeyAuth: []
 
 paths:
+  /:
+    get:
+      tags: [System]
+      summary: Info service dan daftar endpoint
+      security: []
+      responses:
+        '200':
+          description: Nama, versi, link dokumentasi, dan daftar endpoint
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ServiceIndex' }
+
   /health:
     get:
       tags: [System]
@@ -63,122 +83,6 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Health' }
               example: { status: degraded, service: fullyfilled-core, database: down, time: '2026-11-23T08:00:00.000Z' }
-
-  /auth/register:
-    post:
-      tags: [Auth]
-      summary: Daftar akun baru (data uji saja)
-      security: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: '#/components/schemas/RegisterRequest' }
-            example: { name: Nyam Tester, email: tester@fullyfilled.test, password: Rahasia123, weightKg: 68 }
-      responses:
-        '201':
-          description: Akun dibuat dan langsung masuk
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/AuthResponse' }
-        '400': { $ref: '#/components/responses/ValidationError' }
-        '409':
-          description: Email sudah terdaftar
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-              example: { error: { code: EMAIL_TAKEN, message: Email sudah terdaftar. } }
-        '429': { $ref: '#/components/responses/TooManyRequests' }
-
-  /auth/login:
-    post:
-      tags: [Auth]
-      summary: Masuk dan dapatkan JWT
-      security: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: '#/components/schemas/LoginRequest' }
-            example: { email: tester@fullyfilled.test, password: Rahasia123 }
-      responses:
-        '200':
-          description: Berhasil masuk
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/AuthResponse' }
-        '400': { $ref: '#/components/responses/ValidationError' }
-        '401':
-          description: Email atau kata sandi salah
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-              example: { error: { code: INVALID_CREDENTIALS, message: Email atau kata sandi salah. } }
-        '429': { $ref: '#/components/responses/TooManyRequests' }
-
-  /me:
-    get:
-      tags: [Profile]
-      summary: Profil pengguna yang sedang masuk
-      responses:
-        '200':
-          description: Profil pengguna
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/User' }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-    patch:
-      tags: [Profile]
-      summary: Ubah nama atau berat badan
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: '#/components/schemas/UpdateProfileRequest' }
-            example: { weightKg: 67.5 }
-      responses:
-        '200':
-          description: Profil setelah diubah
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/User' }
-        '400': { $ref: '#/components/responses/ValidationError' }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-
-  /targets:
-    get:
-      tags: [Targets]
-      summary: Target berat badan dan target jalan harian
-      responses:
-        '200':
-          description: Target pengguna
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Target' }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '404':
-          description: Pengguna belum pernah mengisi target
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-              example: { error: { code: TARGET_NOT_SET, message: Target belum diatur. } }
-    put:
-      tags: [Targets]
-      summary: Buat atau ganti target
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: '#/components/schemas/TargetInput' }
-            example: { targetWeightKg: 62, dailyWalkTargetM: 3000 }
-      responses:
-        '200':
-          description: Target setelah disimpan
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Target' }
-        '400': { $ref: '#/components/responses/ValidationError' }
-        '401': { $ref: '#/components/responses/Unauthorized' }
 
   /walk-plans/estimate:
     post:
@@ -201,10 +105,10 @@ paths:
         Bila tidak dikirim, dipakai template pria, 170 cm, 25 tahun (`calorieMethod: standard`).
         Data tubuh hanya dipakai untuk menghitung, tidak disimpan dan tidak dicatat di log.
 
+        Jarak rute harus 200 m sampai 15 km; di luar itu dijawab `422 ROUTE_NOT_FOUND`.
+
         `durationMin` dan `estimatedCaloriesKcal` di level atas sama dengan nilai `walk` dan dipertahankan
         untuk klien versi lama.
-      security:
-        - ApiKeyAuth: []
       requestBody:
         required: true
         content:
@@ -233,7 +137,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Estimate' }
         '400': { $ref: '#/components/responses/ValidationError' }
-        '401': { $ref: '#/components/responses/Unauthorized' }
+        '401': { $ref: '#/components/responses/InvalidApiKey' }
         '422': { $ref: '#/components/responses/RouteNotFound' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
         '503': { $ref: '#/components/responses/RoutingUnavailable' }
@@ -256,8 +160,6 @@ paths:
 
         Bila layanan elevasi tidak tersedia, endpoint ini menjawab `503 ELEVATION_UNAVAILABLE`.
         Endpoint `/walk-plans/estimate` tidak terpengaruh.
-      security:
-        - ApiKeyAuth: []
       requestBody:
         required: true
         content:
@@ -273,7 +175,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/TerrainResult' }
         '400': { $ref: '#/components/responses/ValidationError' }
-        '401': { $ref: '#/components/responses/Unauthorized' }
+        '401': { $ref: '#/components/responses/InvalidApiKey' }
         '422': { $ref: '#/components/responses/RouteNotFound' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
         '503':
@@ -287,10 +189,183 @@ paths:
                 elevation:
                   value: { error: { code: ELEVATION_UNAVAILABLE, message: Layanan elevasi sedang tidak bisa dihubungi, coba lagi nanti. } }
 
+  /nutrition:
+    get:
+      tags: [Nutrition]
+      summary: Gizi makanan per 100 g (proxy ke API Intakely kelompok Dani)
+      description: |
+        Meneruskan pencarian ke `GET /api/v1/ingredients` milik API Intakely (data USDA).
+        Response adalah response asli Intakely, tidak diubah. Partner key Intakely hanya ada di server ini.
+      parameters:
+        - name: q
+          in: query
+          required: true
+          description: Nama makanan dalam bahasa Inggris, 1–100 karakter.
+          schema: { type: string, minLength: 1, maxLength: 100 }
+          example: tempeh
+      responses:
+        '200':
+          description: Response asli API Intakely
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/InvalidApiKey' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '503':
+          description: API Intakely tidak tersedia, timeout, atau partner key belum diatur
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: { code: NUTRITION_UNAVAILABLE, message: Layanan gizi sedang tidak tersedia, coba lagi nanti. } }
+
+  /trails:
+    get:
+      tags: [Trails]
+      summary: Trek wisata jalan kaki terkurasi (lewat API kelompok Salma)
+      description: |
+        Meneruskan pencarian ke `GET /api/v1/trails` milik kelompok Salma. Server ini masuk dengan akun
+        layanan FullyFilled di sana (Bearer token disimpan di server), lalu menerjemahkan jawabannya ke
+        format FullyFilled: camelCase, meter, dan `lng` (bukan `lon`). Field yang tidak diberikan
+        penyedia bernilai `null`.
+      parameters:
+        - { name: theme, in: query, required: false, schema: { type: string, minLength: 1, maxLength: 50 } }
+        - { name: city, in: query, required: false, schema: { type: string, minLength: 1, maxLength: 50 }, example: Bandung }
+        - { name: maxDurationMin, in: query, required: false, schema: { type: number, minimum: 1, maximum: 600 } }
+        - name: lat
+          in: query
+          required: false
+          description: Lokasi pengguna. Dikirim berdua dengan `lng`, untuk mengisi `distanceFromUserM`.
+          schema: { type: number, minimum: -90, maximum: 90 }
+          example: -6.9036
+        - { name: lng, in: query, required: false, schema: { type: number, minimum: -180, maximum: 180 }, example: 107.6265 }
+      responses:
+        '200':
+          description: Daftar trek
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TrailList' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/InvalidApiKey' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '503':
+          description: API kelompok Salma tidak tersedia, timeout, atau akun layanan belum diatur
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: { code: TRAILS_UNAVAILABLE, message: Layanan trek wisata sedang tidak tersedia, coba lagi nanti. } }
+
+  /auth/register:
+    post:
+      tags: [Auth]
+      summary: Daftar akun baru dan langsung masuk
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RegisterRequest' }
+            example: { name: Nyam Tester, email: tester@fullyfilled.test, password: Rahasia123, weightKg: 68 }
+      responses:
+        '201':
+          description: Akun dibuat dan token diberikan
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthResponse' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/InvalidApiKey' }
+        '409':
+          description: Email sudah terdaftar
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: { code: EMAIL_TAKEN, message: Email sudah terdaftar. } }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '503': { $ref: '#/components/responses/AccountUnavailable' }
+
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Masuk dan dapatkan JWT
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LoginRequest' }
+            example: { email: demo@fullyfilled.app, password: Demo1234 }
+      responses:
+        '200':
+          description: Berhasil masuk
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthResponse' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401':
+          description: API key salah, atau email/kata sandi salah
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              examples:
+                credentials:
+                  value: { error: { code: INVALID_CREDENTIALS, message: Email atau kata sandi salah. } }
+                apiKey:
+                  value: { error: { code: UNAUTHORIZED, message: API key tidak valid. } }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '503': { $ref: '#/components/responses/AccountUnavailable' }
+
+  /me:
+    get:
+      tags: [Profile]
+      summary: Akun dan profil pengguna yang sedang masuk
+      security:
+        - ApiKeyAuth: []
+          BearerAuth: []
+      responses:
+        '200':
+          description: Akun dan profil. Field profil yang belum diisi bernilai null.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MeResponse' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '503': { $ref: '#/components/responses/AccountUnavailable' }
+
+  /me/profile:
+    put:
+      tags: [Profile]
+      summary: Ganti seluruh profil
+      description: |
+        Mengganti **seluruh** profil. Field yang tidak dikirim atau bernilai `null` dikosongkan.
+        `heightCm`, `ageYears`, dan `sex` dikirim ketiganya atau tidak sama sekali.
+        `ageYears` dibulatkan ke bilangan bulat.
+      security:
+        - ApiKeyAuth: []
+          BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Profile' }
+            example: { currentKg: 67.5, goalKg: 62, heightCm: 160, ageYears: 21, sex: female, dailyWalkTargetM: 3000 }
+      responses:
+        '200':
+          description: Profil setelah disimpan
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Profile' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '503': { $ref: '#/components/responses/AccountUnavailable' }
+
   /walk-plans:
     post:
-      tags: [Walk plans]
+      tags: [Saved walk plans]
       summary: Buat rencana jalan dan simpan
+      description: |
+        Jarak, durasi, dan kalori dihitung ulang di server memakai berat dan data tubuh dari profil
+        pengguna, bukan dari client. Profil wajib sudah punya `currentKg`.
+      security:
+        - ApiKeyAuth: []
+          BearerAuth: []
       requestBody:
         required: true
         content:
@@ -300,6 +375,7 @@ paths:
               origin: { lat: -6.8915, lng: 107.6098 }
               destination: { lat: -6.9025, lng: 107.6186 }
               destinationName: Taman Lansia
+              activity: walk
       responses:
         '201':
           description: Rencana jalan dibuat
@@ -308,11 +384,23 @@ paths:
               schema: { $ref: '#/components/schemas/WalkPlan' }
         '400': { $ref: '#/components/responses/ValidationError' }
         '401': { $ref: '#/components/responses/Unauthorized' }
-        '422': { $ref: '#/components/responses/RouteNotFound' }
+        '422':
+          description: Berat badan belum diisi di profil, atau rute tidak tersedia
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              examples:
+                profile:
+                  value: { error: { code: PROFILE_INCOMPLETE, message: Isi berat badan di profil dulu sebelum menyimpan rencana jalan. } }
+                route:
+                  value: { error: { code: ROUTE_NOT_FOUND, message: Rute jalan kaki ke tujuan ini tidak tersedia. } }
         '503': { $ref: '#/components/responses/RoutingUnavailable' }
     get:
-      tags: [Walk plans]
+      tags: [Saved walk plans]
       summary: Riwayat rencana jalan milik pengguna
+      security:
+        - ApiKeyAuth: []
+          BearerAuth: []
       parameters:
         - name: status
           in: query
@@ -321,6 +409,7 @@ paths:
         - name: limit
           in: query
           required: false
+          description: Nilai di luar 1–50 dipotong ke batas terdekat.
           schema: { type: integer, minimum: 1, maximum: 50, default: 20 }
       responses:
         '200':
@@ -328,30 +417,19 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/WalkPlanList' }
+        '400': { $ref: '#/components/responses/ValidationError' }
         '401': { $ref: '#/components/responses/Unauthorized' }
-
-  /walk-plans/{id}:
-    parameters:
-      - $ref: '#/components/parameters/WalkPlanId'
-    get:
-      tags: [Walk plans]
-      summary: Detail satu rencana jalan
-      responses:
-        '200':
-          description: Rencana jalan
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/WalkPlan' }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/Forbidden' }
-        '404': { $ref: '#/components/responses/NotFound' }
 
   /walk-plans/{id}/complete:
     parameters:
       - $ref: '#/components/parameters/WalkPlanId'
     patch:
-      tags: [Walk plans]
+      tags: [Saved walk plans]
       summary: Tandai rencana jalan selesai dan perbarui progres hari ini
+      description: Tanpa body. Hanya pemilik rencana yang boleh, dan hanya sekali.
+      security:
+        - ApiKeyAuth: []
+          BearerAuth: []
       responses:
         '200':
           description: Rencana jalan yang sudah selesai beserta progres terbaru
@@ -360,7 +438,12 @@ paths:
               schema: { $ref: '#/components/schemas/CompleteWalkPlanResponse' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
-        '404': { $ref: '#/components/responses/NotFound' }
+        '404':
+          description: Rencana jalan tidak ditemukan
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: { code: WALK_PLAN_NOT_FOUND, message: Rencana jalan tidak ditemukan. } }
         '409':
           description: Rencana jalan sudah selesai sebelumnya
           content:
@@ -372,6 +455,10 @@ paths:
     get:
       tags: [Progress]
       summary: Progres jalan hari ini (zona waktu Asia/Jakarta)
+      description: Bila pengguna belum mengatur `dailyWalkTargetM`, dipakai target bawaan 3000 m.
+      security:
+        - ApiKeyAuth: []
+          BearerAuth: []
       responses:
         '200':
           description: Progres hari ini
@@ -382,16 +469,16 @@ paths:
 
 components:
   securitySchemes:
-    BearerAuth:
-      type: http
-      scheme: bearer
-      bearerFormat: JWT
-      description: Token dari `POST /auth/login` atau `POST /auth/register`.
     ApiKeyAuth:
       type: apiKey
       in: header
       name: X-API-Key
-      description: Satu kunci per kelompok, untuk pemanggilan server ke server.
+      description: Satu kunci per kelompok. Wajib di semua endpoint kecuali `/` dan `/health`.
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Token dari `POST /auth/login` atau `POST /auth/register`, berlaku 7 hari.
 
   parameters:
     WalkPlanId:
@@ -403,34 +490,42 @@ components:
 
   responses:
     ValidationError:
-      description: Data yang dikirim tidak valid
+      description: Data yang dikirim tidak valid, atau body bukan JSON
       content:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }
-          example:
-            error:
-              code: VALIDATION_ERROR
-              message: Data yang dikirim tidak valid.
-              details:
-                - { field: weightKg, message: Harus antara 20 dan 300. }
+          examples:
+            validation:
+              value:
+                error:
+                  code: VALIDATION_ERROR
+                  message: Data yang dikirim tidak valid.
+                  details:
+                    - { field: weightKg, message: Harus angka antara 20 dan 300. }
+            invalidJson:
+              value: { error: { code: INVALID_JSON, message: Body request bukan JSON yang valid. } }
+    InvalidApiKey:
+      description: Header X-API-Key tidak ada atau salah
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { error: { code: UNAUTHORIZED, message: API key tidak valid. } }
     Unauthorized:
-      description: Belum masuk, token kedaluwarsa, atau API key salah
+      description: API key salah, atau belum masuk / token kedaluwarsa
       content:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }
-          example: { error: { code: UNAUTHORIZED, message: Silakan masuk terlebih dahulu. } }
+          examples:
+            token:
+              value: { error: { code: UNAUTHORIZED, message: Silakan masuk terlebih dahulu. } }
+            apiKey:
+              value: { error: { code: UNAUTHORIZED, message: API key tidak valid. } }
     Forbidden:
-      description: Data ini milik pengguna lain
+      description: Data ini milik pengguna lain, atau akun sudah tidak ada
       content:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }
-          example: { error: { code: FORBIDDEN, message: Kamu tidak punya akses ke data ini. } }
-    NotFound:
-      description: Data tidak ditemukan
-      content:
-        application/json:
-          schema: { $ref: '#/components/schemas/Error' }
-          example: { error: { code: NOT_FOUND, message: Data tidak ditemukan. } }
+          example: { error: { code: FORBIDDEN, message: Kamu tidak punya akses ke rencana jalan ini. } }
     TooManyRequests:
       description: Melebihi batas pemanggilan (dijawab oleh gateway)
       content:
@@ -449,6 +544,16 @@ components:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }
           example: { error: { code: ROUTING_UNAVAILABLE, message: Layanan rute sedang sibuk, coba lagi nanti. } }
+    AccountUnavailable:
+      description: Database atau fitur akun sedang tidak tersedia
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          examples:
+            database:
+              value: { error: { code: DATABASE_UNAVAILABLE, message: Database sedang tidak bisa dihubungi, coba lagi nanti. } }
+            auth:
+              value: { error: { code: AUTH_UNAVAILABLE, message: Fitur akun belum dikonfigurasi di server. } }
 
   schemas:
     Error:
@@ -469,13 +574,18 @@ components:
                 - INVALID_CREDENTIALS
                 - FORBIDDEN
                 - NOT_FOUND
+                - WALK_PLAN_NOT_FOUND
                 - EMAIL_TAKEN
-                - TARGET_NOT_SET
                 - WALK_PLAN_ALREADY_COMPLETED
                 - ROUTE_NOT_FOUND
+                - PROFILE_INCOMPLETE
+                - TOO_MANY_REQUESTS
                 - ROUTING_UNAVAILABLE
                 - ELEVATION_UNAVAILABLE
-                - TOO_MANY_REQUESTS
+                - NUTRITION_UNAVAILABLE
+                - TRAILS_UNAVAILABLE
+                - DATABASE_UNAVAILABLE
+                - AUTH_UNAVAILABLE
                 - INTERNAL_ERROR
             message:
               type: string
@@ -489,6 +599,30 @@ components:
                 properties:
                   field: { type: string }
                   message: { type: string }
+
+    ServiceIndex:
+      type: object
+      required: [service, name, version, endpoints]
+      properties:
+        service: { type: string, example: fullyfilled-core }
+        name: { type: string }
+        version: { type: string, example: 0.1.0 }
+        description: { type: string }
+        docs:
+          type: object
+          properties:
+            readme: { type: string, format: uri }
+            openapi: { type: string, format: uri }
+        endpoints:
+          type: array
+          items:
+            type: object
+            required: [method, path, auth, description]
+            properties:
+              method: { type: string, example: POST }
+              path: { type: string, example: /api/walk-plans/estimate }
+              auth: { type: string, example: X-API-Key }
+              description: { type: string }
 
     Health:
       type: object
@@ -508,12 +642,12 @@ components:
 
     RegisterRequest:
       type: object
-      required: [name, email, password, weightKg]
+      required: [name, email, password]
       properties:
         name: { type: string, minLength: 2, maxLength: 50 }
-        email: { type: string, format: email }
-        password: { type: string, minLength: 8, maxLength: 72, description: Minimal 8 karakter, berisi huruf dan angka. }
-        weightKg: { type: number, minimum: 20, maximum: 300, description: Dipakai untuk menghitung kalori. }
+        email: { type: string, format: email, maxLength: 100 }
+        password: { type: string, minLength: 8, maxLength: 72 }
+        weightKg: { type: number, minimum: 20, maximum: 300, description: Opsional. Langsung disimpan sebagai `currentKg` di profil. }
 
     LoginRequest:
       type: object
@@ -522,46 +656,39 @@ components:
         email: { type: string, format: email }
         password: { type: string }
 
-    AuthResponse:
-      type: object
-      required: [token, expiresIn, user]
-      properties:
-        token: { type: string, description: JWT untuk header Authorization. }
-        expiresIn: { type: integer, description: Masa berlaku token dalam detik., example: 604800 }
-        user: { $ref: '#/components/schemas/User' }
-
     User:
       type: object
-      required: [id, name, email, weightKg, createdAt]
+      required: [id, name, email]
       properties:
         id: { type: string, example: u3n8d2k5p0abcde }
         name: { type: string, example: Nyam Tester }
         email: { type: string, format: email }
-        weightKg: { type: number, example: 68 }
-        createdAt: { type: string, format: date-time }
 
-    UpdateProfileRequest:
+    AuthResponse:
       type: object
-      minProperties: 1
+      required: [token, expiresIn, user]
       properties:
-        name: { type: string, minLength: 2, maxLength: 50 }
-        weightKg: { type: number, minimum: 20, maximum: 300 }
+        token: { type: string, description: JWT (HS256) untuk header Authorization. }
+        expiresIn: { type: integer, description: Masa berlaku token dalam detik., example: 604800 }
+        user: { $ref: '#/components/schemas/User' }
 
-    TargetInput:
+    Profile:
       type: object
-      required: [targetWeightKg, dailyWalkTargetM]
+      description: Semua field boleh null (belum diisi).
       properties:
-        targetWeightKg: { type: number, minimum: 20, maximum: 300 }
-        dailyWalkTargetM: { type: integer, minimum: 500, maximum: 20000, description: Target jarak jalan per hari dalam meter. }
+        currentKg: { type: number, nullable: true, minimum: 20, maximum: 300, example: 68 }
+        goalKg: { type: number, nullable: true, minimum: 20, maximum: 300, example: 62 }
+        heightCm: { type: number, nullable: true, minimum: 100, maximum: 250, example: 160 }
+        ageYears: { type: integer, nullable: true, minimum: 13, maximum: 100, example: 21 }
+        sex: { type: string, nullable: true, enum: [male, female] }
+        dailyWalkTargetM: { type: integer, nullable: true, minimum: 500, maximum: 20000, example: 3000 }
 
-    Target:
-      allOf:
-        - $ref: '#/components/schemas/TargetInput'
-        - type: object
-          required: [currentWeightKg, updatedAt]
-          properties:
-            currentWeightKg: { type: number, description: Diambil dari profil pengguna. }
-            updatedAt: { type: string, format: date-time }
+    MeResponse:
+      type: object
+      required: [user, profile]
+      properties:
+        user: { $ref: '#/components/schemas/User' }
+        profile: { $ref: '#/components/schemas/Profile' }
 
     EstimateRequest:
       type: object
@@ -654,25 +781,25 @@ components:
       properties:
         origin: { $ref: '#/components/schemas/LatLng' }
         destination: { $ref: '#/components/schemas/LatLng' }
-        destinationName: { type: string, maxLength: 100, description: 'Nama tempat tujuan, misalnya dari API Maps kelompok Salma.' }
+        destinationName: { type: string, maxLength: 100, description: 'Nama tempat tujuan. Teks lebih dari 100 karakter dipotong.' }
+        activity: { type: string, enum: [walk, jog, run], default: walk }
 
     WalkPlan:
-      allOf:
-        - $ref: '#/components/schemas/Estimate'
-        - type: object
-          required: [id, status, origin, destination, remainingDailyTargetM, createdAt]
-          properties:
-            id: { type: string, example: wp7k2m9x4q1abcd }
-            status: { type: string, enum: [planned, completed] }
-            origin: { $ref: '#/components/schemas/LatLng' }
-            destination: { $ref: '#/components/schemas/LatLng' }
-            destinationName: { type: string, nullable: true, example: Taman Lansia }
-            remainingDailyTargetM:
-              type: integer
-              description: Sisa target jalan hari ini bila rencana ini diselesaikan. Tidak pernah negatif.
-              example: 742
-            createdAt: { type: string, format: date-time }
-            completedAt: { type: string, format: date-time, nullable: true }
+      type: object
+      required: [id, userId, destinationName, origin, destination, distanceM, activity, durationMin, caloriesKcal, status, createdAt, completedAt]
+      properties:
+        id: { type: string, example: wp7k2m9x4q1abcd }
+        userId: { type: string, example: u3n8d2k5p0abcde }
+        destinationName: { type: string, nullable: true, example: Taman Lansia }
+        origin: { $ref: '#/components/schemas/LatLng' }
+        destination: { $ref: '#/components/schemas/LatLng' }
+        distanceM: { type: integer, example: 2258 }
+        activity: { type: string, enum: [walk, jog, run] }
+        durationMin: { type: integer, example: 28 }
+        caloriesKcal: { type: integer, example: 111 }
+        status: { type: string, enum: [planned, completed] }
+        createdAt: { type: string, format: date-time }
+        completedAt: { type: string, format: date-time, nullable: true }
 
     WalkPlanList:
       type: object
@@ -684,14 +811,44 @@ components:
 
     Progress:
       type: object
-      required: [date, walkedM, burnedKcal, dailyTargetM, remainingM, completedWalks]
+      required: [date, walkedM, burnedKcal, completedWalks, dailyTargetM, remainingM]
       properties:
-        date: { type: string, format: date, example: '2026-11-23' }
+        date: { type: string, format: date, description: Tanggal hari ini menurut Asia/Jakarta., example: '2026-11-23' }
         walkedM: { type: integer, example: 2258 }
-        burnedKcal: { type: integer, example: 119 }
-        dailyTargetM: { type: integer, example: 3000 }
-        remainingM: { type: integer, example: 742 }
+        burnedKcal: { type: integer, example: 111 }
         completedWalks: { type: integer, example: 1 }
+        dailyTargetM: { type: integer, example: 3000 }
+        remainingM: { type: integer, description: Tidak pernah negatif., example: 742 }
+
+    Trail:
+      type: object
+      required: [id, name, theme, city, description, distanceM, durationMin, steps, caloriesKcal, priceIdr, distanceFromUserM, curatorName, start]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        theme: { type: string, nullable: true }
+        city: { type: string, nullable: true, example: Bandung }
+        description: { type: string, nullable: true }
+        distanceM: { type: integer, nullable: true, example: 2400 }
+        durationMin: { type: integer, nullable: true, example: 35 }
+        steps: { type: integer, nullable: true, example: 3200 }
+        caloriesKcal: { type: integer, nullable: true, example: 140 }
+        priceIdr: { type: integer, nullable: true, example: 25000 }
+        distanceFromUserM: { type: integer, nullable: true, description: Hanya terisi bila lat dan lng dikirim., example: 1200 }
+        curatorName: { type: string, nullable: true }
+        start:
+          nullable: true
+          description: Titik awal trek, bila penyedia memberikannya.
+          allOf: [{ $ref: '#/components/schemas/LatLng' }]
+
+    TrailList:
+      type: object
+      required: [total, trails]
+      properties:
+        total: { type: integer }
+        trails:
+          type: array
+          items: { $ref: '#/components/schemas/Trail' }
 
     CompleteWalkPlanResponse:
       type: object

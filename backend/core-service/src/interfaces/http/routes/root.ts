@@ -32,6 +32,12 @@ rootRouter.get("/", (_req, res) => {
         auth: "X-API-Key",
         description: "Gizi makanan per 100 g (USDA, lewat API Intakely kelompok Dani)",
       },
+      {
+        method: "GET",
+        path: "/api/trails?city=Bandung&lat=-6.90&lng=107.62",
+        auth: "X-API-Key",
+        description: "Trek wisata jalan kaki terkurasi (lewat API kelompok Salma)",
+      },
       { method: "POST", path: "/api/auth/register", auth: "X-API-Key", description: "Daftar akun, dapat token JWT" },
       { method: "POST", path: "/api/auth/login", auth: "X-API-Key", description: "Masuk, dapat token JWT" },
       { method: "GET", path: "/api/me", auth: "X-API-Key + Bearer JWT", description: "Akun dan profil sendiri" },

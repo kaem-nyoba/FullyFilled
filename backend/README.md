@@ -149,6 +149,7 @@ Buka di [editor.swagger.io](https://editor.swagger.io) untuk tampilan interaktif
 | POST | `/walk-plans/estimate` | `X-API-Key` | Rute, jarak, dan durasi, pace, kalori untuk jalan santai, lari pelan, lari sedang (tanpa menyimpan) | ✅ Tersedia |
 | POST | `/walk-plans/terrain` | `X-API-Key` | Rekomendasi trek: landai, sedang, atau berbukit, dari data elevasi | ✅ Tersedia |
 | GET | `/nutrition?q=tempeh` | `X-API-Key` | Gizi makanan per 100 g (USDA, lewat API Intakely kelompok Dani) | ✅ Tersedia |
+| GET | `/trails?city=&lat=&lng=` | `X-API-Key` | Trek wisata jalan kaki terkurasi (lewat API kelompok Salma) | ✅ Tersedia |
 | POST | `/auth/register` | `X-API-Key` | Daftar akun, dapat JWT | ✅ Tersedia |
 | POST | `/auth/login` | `X-API-Key` | Masuk, dapat JWT | ✅ Tersedia |
 | GET | `/me` | `X-API-Key` + JWT | Akun dan profil sendiri | ✅ Tersedia |
@@ -311,12 +312,17 @@ memakai DNS itu (`/etc/docker/daemon.json`) dan unduhan PocketBase di Dockerfile
 
 | Arah | Kelompok | Data | Status |
 |---|---|---|---|
-| Kami memakai | Kelompok Salma | Peta dan tempat (taman, tempat olahraga) | Menunggu kontrak API |
-| Kami memakai | Kelompok Dani | Info gizi bahan makanan | Menunggu kontrak API |
+| Kami memakai | Kelompok Salma | `GET /api/v1/trails` (Bearer token): trek wisata jalan kaki terkurasi, dipakai di tab Sekitar → Wisata | ✅ Terhubung |
+| Kami memakai | Kelompok Dani | `GET /api/v1/ingredients` (partner key): info gizi bahan makanan | ✅ Terhubung |
 | Kami menyediakan | Semua kelompok | `POST /walk-plans/estimate`: rute, pace, dan kalori jalan/lari | ✅ Tersedia |
 | Kami menyediakan | Semua kelompok | `POST /walk-plans/terrain`: rekomendasi trek dari elevasi | ✅ Tersedia |
 
-Kesepakatan (endpoint, format data, batas pemanggilan, kontak) dicatat di sini setelah disepakati.
+**API kelompok Salma** (`https://matchabaobei.stei.fun/api/v1`). Server kita masuk lewat
+`POST /auth/login` dengan akun layanan (`SALMA_EMAIL`, `SALMA_PASSWORD` di `.env`), menyimpan
+`access_token` di memori, dan masuk ulang sekali bila token ditolak (`401`). Adapter
+`SalmaTrailProvider` menerjemahkan jawabannya ke model `Trail` (camelCase, meter, `lng`). Bila server
+Salma mati atau akun belum diatur, `/trails` menjawab `503 TRAILS_UNAVAILABLE` dan fitur lain tetap jalan.
+Setiap pemanggilan dicatat di log core-service dengan awalan `[salma]` (tanpa token dan sandi).
 
 ---
 

@@ -76,7 +76,26 @@ export type NutritionSearchResult = {
   items: { id: string; fdcId?: number; name: string; per100g: NutrientsPer100g }[];
 };
 
-export type AccountUser = { id: string; name: string; email: string };
+/** Trek wisata jalan kaki terkurasi (dari API kelompok Salma, lewat backend kita). null = tidak diberikan. */
+export type Trail = {
+  id: string;
+  name: string;
+  theme: string | null;
+  city: string | null;
+  description: string | null;
+  distanceM: number | null;
+  durationMin: number | null;
+  steps: number | null;
+  caloriesKcal: number | null;
+  priceIdr: number | null;
+  distanceFromUserM: number | null;
+  curatorName: string | null;
+  start: LatLng | null;
+};
+
+export type TrailQuery = { theme?: string; city?: string; maxDurationMin?: number; near?: LatLng };
+
+export type AccountUser ={ id: string; name: string; email: string };
 
 export type AuthResponse = { token: string; expiresIn: number; user: AccountUser };
 
@@ -234,6 +253,20 @@ export const ApiService = {
   /** Gizi makanan per 100 g. `query` dalam bahasa Inggris, mis. "tempeh". */
   nutrition: (query: string, signal?: AbortSignal) =>
     request<NutritionSearchResult>(`/nutrition?q=${encodeURIComponent(query)}`, { signal }),
+
+  /** Trek wisata jalan kaki dari API kelompok Salma. */
+  trails: ({ theme, city, maxDurationMin, near }: TrailQuery = {}, signal?: AbortSignal) => {
+    const params = new URLSearchParams();
+    if (theme) params.set('theme', theme);
+    if (city) params.set('city', city);
+    if (maxDurationMin !== undefined) params.set('maxDurationMin', String(maxDurationMin));
+    if (near) {
+      params.set('lat', near.lat.toFixed(5));
+      params.set('lng', near.lng.toFixed(5));
+    }
+    const search = params.toString();
+    return request<{ total: number; trails: Trail[] }>(`/trails${search ? `?${search}` : ''}`, { signal });
+  },
 
   terrain: (origin: LatLng, destination: LatLng, signal?: AbortSignal) =>
     request<TerrainResult>('/walk-plans/terrain', {

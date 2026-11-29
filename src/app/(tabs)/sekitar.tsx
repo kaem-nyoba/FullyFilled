@@ -4,12 +4,13 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { ListRow, NyamHeadline, NyamSays, SectionTitle } from '@/components/blocks';
-import { CATEGORY_ICONS, PlaceCard } from '@/components/cards';
+import { CATEGORY_ICONS, PlaceCard, TrailCard } from '@/components/cards';
 import { OsmMap, type MapMarker, type MapPoint } from '@/components/osm-map';
 import { Screen } from '@/components/screen';
 import { StartPicker } from '@/components/start-picker';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { Skeleton } from '@/components/skeleton';
 import { Segmented } from '@/components/ui/segmented';
 import { Text } from '@/components/ui/text';
 import { colors } from '@/constants/theme';
@@ -22,6 +23,7 @@ import {
   type PlaceCategory,
 } from '@/data/places';
 import { useStartLocation } from '@/hooks/use-start-location';
+import { useTrails } from '@/hooks/use-trails';
 import { CUSTOM_DESTINATION_ID } from '@/services/route-service';
 import { useAppState } from '@/state/app-state';
 
@@ -84,6 +86,12 @@ export default function ExploreScreen() {
           onCategory={setCategory}
           onExpand={() => setRadiusIndex((index) => index + 1)}
           onOpenPlace={(id) => router.push({ pathname: '/rute/[id]', params: { id } })}
+          onOpenPoint={(point) =>
+            router.push({
+              pathname: '/rute/[id]',
+              params: { id: CUSTOM_DESTINATION_ID, lat: String(point.lat), lng: String(point.lng) },
+            })
+          }
           origin={origin}
           originLabel={originLabel}
           originMarker={originMarker}
@@ -172,7 +180,48 @@ function SportMode({
   );
 }
 
-/** Mode wisata jalan kaki: tempat di sekitar. Sementara data contoh, nanti dari API kelompok Salma. */
+/** Trek wisata jalan kaki terkurasi dari API kelompok Salma. */
+function TrailSection({ origin, onOpenPoint }: { origin: MapPoint; onOpenPoint: (point: MapPoint) => void }) {
+  const trails = useTrails(origin);
+
+  return (
+    <>
+      <SectionTitle
+        action={trails.status === 'ready' ? `${trails.trails.length} trek` : undefined}
+        title="Trek wisata jalan kaki"
+      />
+      {trails.status === 'loading' ? (
+        <View style={{ gap: 10 }} testID="trails-loading">
+          <Skeleton height={92} radius={24} />
+          <Skeleton height={92} radius={24} />
+        </View>
+      ) : trails.status === 'unavailable' ? (
+        <Card testID="trails-unavailable">
+          <Text color={colors.mutedForeground} variant="caption">
+            {`Trek wisata belum bisa dimuat. ${trails.message}`}
+          </Text>
+        </Card>
+      ) : trails.trails.length === 0 ? (
+        <Text color={colors.mutedForeground} variant="caption">
+          Belum ada trek wisata di sekitarmu.
+        </Text>
+      ) : (
+        trails.trails.map((trail) => (
+          <TrailCard
+            key={trail.id || trail.name}
+            onRoute={trail.start ? () => onOpenPoint(trail.start!) : undefined}
+            trail={trail}
+          />
+        ))
+      )}
+      <Text color={colors.mutedForeground} variant="caption">
+        Trek terkurasi dari API kelompok Salma.
+      </Text>
+    </>
+  );
+}
+
+/** Mode wisata jalan kaki: trek terkurasi dari API kelompok Salma, lalu tempat di sekitar (data contoh). */
 function TourMode({
   origin,
   originLabel,
@@ -182,6 +231,7 @@ function TourMode({
   radiusIndex,
   onExpand,
   onOpenPlace,
+  onOpenPoint,
 }: {
   origin: MapPoint;
   originLabel: string;
@@ -191,6 +241,7 @@ function TourMode({
   radiusIndex: number;
   onExpand: () => void;
   onOpenPlace: (id: string) => void;
+  onOpenPoint: (point: MapPoint) => void;
 }) {
   const radiusKm = RADIUS_STEPS_KM[radiusIndex] ?? SEARCH_RADIUS_KM;
   const canExpand = radiusIndex < RADIUS_STEPS_KM.length - 1;
@@ -209,6 +260,9 @@ function TourMode({
 
   return (
     <>
+      <TrailSection onOpenPoint={onOpenPoint} origin={origin} />
+
+      <SectionTitle title="Tempat di sekitar" />
       <Segmented onChange={onCategory} options={CATEGORIES} value={category} />
       <OsmMap
         accessibilityLabel={`Peta ${noun} di sekitar ${originLabel}`}
@@ -222,7 +276,7 @@ function TourMode({
         zoom={14}
       />
       <Text color={colors.mutedForeground} variant="caption">
-        Data tempat masih contoh. Nanti diganti tempat wisata jalan kaki dari API kelompok Salma.
+        Data tempat di sekitar masih contoh.
       </Text>
 
       {places.length === 0 ? (
