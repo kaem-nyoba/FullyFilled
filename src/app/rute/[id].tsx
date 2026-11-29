@@ -7,6 +7,7 @@ import {
   Flame,
   Heart,
   Route as RouteIcon,
+  Ruler,
   type LucideIcon,
 } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
@@ -290,11 +291,21 @@ export default function RouteScreen() {
         </>
       ) : null}
       <StatRow stats={stats} />
-      <Text color={colors.mutedForeground} testID="calorie-method" variant="caption">
-        {route.calorieMethod === 'personalized'
-          ? 'Kalori dihitung dari data tubuhmu.'
-          : 'Estimasi umum. Isi data tubuh di tab Target supaya kalorinya lebih pas.'}
-      </Text>
+      {route.calorieMethod === 'personalized' ? (
+        <Text color={colors.mutedForeground} testID="calorie-method" variant="caption">
+          Kalori dihitung dari berat, tinggi, umur, dan jenis kelaminmu.
+        </Text>
+      ) : (
+        <ListRow
+          icon={Ruler}
+          onPress={() => router.navigate('/target')}
+          subtitle="Isi tinggi, umur, dan jenis kelamin di tab Target"
+          testID="calorie-method"
+          title="Kalori masih estimasi umum"
+          tone="sky"
+          trailing="Isi"
+        />
+      )}
       {route.steps.length > 0 ? (
         <>
           <SectionTitle action={`${route.steps.length} langkah`} title="Petunjuk jalan" />
