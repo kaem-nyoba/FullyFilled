@@ -1,11 +1,14 @@
 import type { LucideIcon } from 'lucide-react-native';
 import { useState } from 'react';
 import { View } from 'react-native';
-import Animated, { useAnimatedStyle, withSpring } from 'react-native-reanimated';
+import Animated, { ReduceMotion, useAnimatedStyle, withSpring } from 'react-native-reanimated';
 
 import { PressableScale } from '@/components/ui/pressable-scale';
 import { Text } from '@/components/ui/text';
 import { colors, radius, shadows } from '@/constants/theme';
+
+/** Penanda bergeser tanpa memantul: ini ketukan, bukan lemparan. */
+const SPRING = { duration: 340, dampingRatio: 1, reduceMotion: ReduceMotion.System } as const;
 
 export type SegmentedOption<T extends string> = { value: T; icon: LucideIcon };
 
@@ -27,7 +30,7 @@ export function Segmented<T extends string>({
   );
   const indicator = useAnimatedStyle(
     () => ({
-      transform: [{ translateX: withSpring(index * item, { damping: 18, stiffness: 200 }) }],
+      transform: [{ translateX: withSpring(index * item, SPRING) }],
     }),
     [index, item],
   );

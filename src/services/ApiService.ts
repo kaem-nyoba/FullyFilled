@@ -154,13 +154,32 @@ async function request<T>(path: string, { method = 'GET', body, signal }: Reques
     if (controller.signal.aborted) {
       throw new ApiError(0, 'TIMEOUT', 'Server terlalu lama merespons. Coba lagi sebentar.');
     }
-    throw new ApiError(0, 'NETWORK_ERROR', 'Tidak bisa terhubung ke server. Periksa koneksi internetmu.');
+    throw new ApiError(
+      0,
+      'NETWORK_ERROR',
+      'Tidak bisa terhubung ke server. Cek internetmu, atau server sedang mati.',
+    );
   } finally {
     clearTimeout(timer);
     signal?.removeEventListener('abort', onCallerAbort);
   }
 
   const data = await res.json().catch(() => null);
+  if (!res.ok && !data?.error) {
+    // Jawaban bukan dari API kita (mis. Cloudflare 530/502 saat server atau tunnel mati).
+    throw new ApiError(
+      res.status,
+      'SERVER_UNAVAILABLE',
+      `Server FullyFilled sedang tidak bisa dihubungi (kode ${res.status}). Coba lagi nanti.`,
+    );
+  }
+  if (!res.ok && res.status === 401 && API_KEY === '' && data?.error?.code === 'UNAUTHORIZED') {
+    throw new ApiError(
+      401,
+      'MISSING_API_KEY',
+      'API key aplikasi belum diatur. Isi EXPO_PUBLIC_FULLYFILLED_API_KEY di .env.local.',
+    );
+  }
   if (!res.ok) {
     // Token ditolak padahal kita sedang masuk: sesi berakhir, minta masuk lagi.
     if (res.status === 401 && authToken && data?.error?.code === 'UNAUTHORIZED') onUnauthorized?.();

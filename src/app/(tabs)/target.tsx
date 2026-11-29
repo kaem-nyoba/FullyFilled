@@ -5,21 +5,27 @@ import {
   Footprints,
   GlassWater,
   Pencil,
+  Ruler,
   Target,
   Utensils,
 } from 'lucide-react-native';
 import { useRef, useState, type Ref } from 'react';
-import { TextInput, View, type ScrollViewInstance, type TextInputInstance } from 'react-native';
-import { Input } from '@/components/ui/input';
-import type { BodyProfile } from '@/services/ApiService';
+import {
+  Pressable,
+  TextInput,
+  View,
+  type ScrollViewInstance,
+  type TextInputInstance,
+} from 'react-native';
 
-import { ListRow, NyamSays, SectionTitle, StatRow } from '@/components/blocks';
+import { IconTile, ListRow, NyamSays, SectionTitle, StatRow } from '@/components/blocks';
 import { Nyam } from '@/components/nyam';
 import { Screen } from '@/components/screen';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Chip } from '@/components/ui/chip';
+import { Input } from '@/components/ui/input';
 import { Sheet } from '@/components/ui/sheet';
 import { Switch } from '@/components/ui/switch';
 import { Text } from '@/components/ui/text';
@@ -30,6 +36,7 @@ import {
   NO_RESTRICTION,
   RESTRICTION_OPTIONS,
 } from '@/data/options';
+import type { BodyProfile } from '@/services/ApiService';
 import { useAppState } from '@/state/app-state';
 import type { Profile, Reminders } from '@/state/types';
 import { confirmAction } from '@/utils/dialog';
@@ -137,6 +144,109 @@ const SEX_OPTIONS = [
   { value: 'female', label: 'Perempuan' },
 ] as const;
 
+type Sex = BodyProfile['sex'];
+type BodyErrors = Partial<Record<keyof BodyProfile, string>>;
+
+/** Data tubuh opsional: dipakai server untuk menghitung kalori jalan yang lebih personal. */
+function BodyCard({
+  heightText,
+  ageText,
+  sex,
+  errors,
+  complete,
+  onHeight,
+  onAge,
+  onSex,
+  onClear,
+}: {
+  heightText: string;
+  ageText: string;
+  sex: Sex | null;
+  errors: BodyErrors;
+  complete: boolean;
+  onHeight: (value: string) => void;
+  onAge: (value: string) => void;
+  onSex: (value: Sex | null) => void;
+  onClear: () => void;
+}) {
+  const touched = heightText.trim() !== '' || ageText.trim() !== '' || sex !== null;
+  return (
+    <Card style={{ gap: 14 }} testID="body-card">
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <IconTile icon={Ruler} tone="sky" />
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text variant="bodyStrong">Data tubuh</Text>
+          <Text color={colors.mutedForeground} variant="caption">
+            Biar kalori yang terbakar saat jalan lebih pas
+          </Text>
+        </View>
+        <Badge label={complete ? 'Terpakai' : 'Opsional'} tone={complete ? 'primary' : 'muted'} />
+      </View>
+      <View style={{ flexDirection: 'row', gap: 10 }}>
+        <View style={{ flex: 1 }}>
+          <Input
+            error={errors.heightCm}
+            inputMode="numeric"
+            keyboardType="number-pad"
+            label="Tinggi (cm)"
+            maxLength={3}
+            onChangeText={onHeight}
+            placeholder="160"
+            testID="height-cm"
+            value={heightText}
+          />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Input
+            error={errors.ageYears}
+            inputMode="numeric"
+            keyboardType="number-pad"
+            label="Umur (tahun)"
+            maxLength={3}
+            onChangeText={onAge}
+            placeholder="21"
+            testID="age-years"
+            value={ageText}
+          />
+        </View>
+      </View>
+      <View style={{ gap: 8 }}>
+        <Text variant="label">Jenis kelamin</Text>
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          {SEX_OPTIONS.map((option) => (
+            <Chip
+              key={option.value}
+              label={option.label}
+              onPress={() => onSex(sex === option.value ? null : option.value)}
+              selected={sex === option.value}
+              testID={`chip-sex-${option.value}`}
+            />
+          ))}
+        </View>
+        {errors.sex ? (
+          <Text color={colors.destructive} variant="caption">
+            {errors.sex}
+          </Text>
+        ) : null}
+      </View>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
+        <Text color={colors.mutedForeground} style={{ flex: 1 }} variant="caption">
+          {complete
+            ? 'Kalori di halaman rute dihitung dari data ini. Tersimpan di akunmu.'
+            : 'Isi ketiganya, atau kosongkan semua untuk pakai estimasi umum.'}
+        </Text>
+        {touched ? (
+          <Pressable accessibilityRole="button" hitSlop={12} onPress={onClear} testID="clear-body">
+            <Text color={colors.primary} variant="label">
+              Kosongkan
+            </Text>
+          </Pressable>
+        ) : null}
+      </View>
+    </Card>
+  );
+}
+
 const REMINDERS = [
   {
     key: 'water',
@@ -177,19 +287,31 @@ export default function TargetScreen() {
   );
   const [heightText, setHeightText] = useState(profile?.body ? String(profile.body.heightCm) : '');
   const [ageText, setAgeText] = useState(profile?.body ? String(profile.body.ageYears) : '');
-  const [sex, setSex] = useState<BodyProfile['sex'] | null>(profile?.body?.sex ?? null);
+  const [sex, setSex] = useState<Sex | null>(profile?.body?.sex ?? null);
   const [saved, setSaved] = useState<Profile | null>(null);
+  /** Error "isi juga" baru ditampilkan setelah mencoba simpan, supaya tidak merah saat mengetik. */
+  const [checkBody, setCheckBody] = useState(false);
 
   const currentKg = parseWeight(currentText);
   const goalKg = parseWeight(goalText);
   const valid = currentKg !== null && goalKg !== null;
   const { body, errors: bodyErrors } = parseBody(heightText, ageText, sex);
   const bodyValid = Object.keys(bodyErrors).length === 0;
+  const visibleBodyErrors: BodyErrors = checkBody
+    ? bodyErrors
+    : {
+        heightCm: heightText.trim() ? bodyErrors.heightCm : undefined,
+        ageYears: ageText.trim() ? bodyErrors.ageYears : undefined,
+      };
   const weeks = valid ? weeksToGoal(currentKg, goalKg) : 0;
   const difference = valid ? Math.abs(currentKg - goalKg) : 0;
 
-    const save = () => {
-    if (currentKg === null || goalKg === null || !bodyValid) return;
+  const save = () => {
+    if (currentKg === null || goalKg === null) return;
+    if (!bodyValid) {
+      setCheckBody(true);
+      return;
+    }
     setSaved(
       saveProfile({ currentKg, goalKg, ingredients, activities, restrictions, reminders, body }),
     );
@@ -276,6 +398,23 @@ export default function TargetScreen() {
         />
       ) : null}
 
+      <BodyCard
+        ageText={ageText}
+        complete={body !== null}
+        errors={visibleBodyErrors}
+        heightText={heightText}
+        onAge={setAgeText}
+        onClear={() => {
+          setCheckBody(false);
+          setHeightText('');
+          setAgeText('');
+          setSex(null);
+        }}
+        onHeight={setHeightText}
+        onSex={setSex}
+        sex={sex}
+      />
+
       <ChipGroup
         onToggle={(value) =>
           setIngredients((current) => toggle(current, value, INGREDIENT_OPTIONS))
@@ -302,55 +441,6 @@ export default function TargetScreen() {
         selected={restrictions.length === 0 ? [NO_RESTRICTION] : restrictions}
         title="Pantangan makan"
       />
-      <SectionTitle title="Data tubuh (opsional)" />
-      <Text color={colors.mutedForeground} variant="caption">
-        Bikin estimasi kalori lebih pas. Isi ketiganya atau kosongkan semua. Datanya tersimpan di HP-mu
-        dan hanya dipakai untuk menghitung, tidak disimpan di server.
-      </Text>
-      <View style={{ flexDirection: 'row', gap: 10 }}>
-        <View style={{ flex: 1 }}>
-          <Input
-            error={bodyErrors.heightCm}
-            inputMode="numeric"
-            keyboardType="number-pad"
-            label="Tinggi (cm)"
-            maxLength={3}
-            onChangeText={setHeightText}
-            placeholder="160"
-            testID="height-cm"
-            value={heightText}
-          />
-        </View>
-        <View style={{ flex: 1 }}>
-          <Input
-            error={bodyErrors.ageYears}
-            inputMode="numeric"
-            keyboardType="number-pad"
-            label="Umur (tahun)"
-            maxLength={3}
-            onChangeText={setAgeText}
-            placeholder="21"
-            testID="age-years"
-            value={ageText}
-          />
-        </View>
-      </View>
-      <View style={{ flexDirection: 'row', gap: 8 }}>
-        {SEX_OPTIONS.map((option) => (
-          <Chip
-            key={option.value}
-            label={option.label}
-            onPress={() => setSex((current) => (current === option.value ? null : option.value))}
-            selected={sex === option.value}
-            testID={`chip-sex-${option.value}`}
-          />
-        ))}
-      </View>
-      {bodyErrors.sex ? (
-        <Text color={colors.destructive} variant="caption">
-          {bodyErrors.sex}
-        </Text>
-      ) : null}
       <SectionTitle title="Pengingat" />
       {REMINDERS.map((item) => (
         <ListRow
@@ -379,7 +469,12 @@ export default function TargetScreen() {
         mood="sleeping"
         title="Istirahat juga penting"
       />
-      <Button disabled={!valid || !bodyValid} label="Simpan target" onPress={save} testID="save-target" />
+      <Button disabled={!valid} label="Simpan target" onPress={save} testID="save-target" />
+      {checkBody && !bodyValid ? (
+        <Text center color={colors.destructive} variant="caption">
+          Data tubuh belum lengkap. Lengkapi atau ketuk Kosongkan.
+        </Text>
+      ) : null}
       <Button
         label="Keluar dari akun"
         onPress={() =>

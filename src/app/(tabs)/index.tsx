@@ -12,7 +12,7 @@ import {
   Utensils,
 } from 'lucide-react-native';
 import { View } from 'react-native';
-import Animated, { FadeInDown, ReduceMotion } from 'react-native-reanimated';
+import Animated, { Easing, FadeInDown, ReduceMotion } from 'react-native-reanimated';
 import Svg, { Defs, Ellipse, RadialGradient, Stop } from 'react-native-svg';
 
 import { ListRow, NyamHeadline, NyamSays, SectionTitle, StatRow } from '@/components/blocks';
@@ -38,7 +38,9 @@ function Hero({ name, onPress }: { name: string; onPress: () => void }) {
   return (
     // Satu-satunya animasi masuk di halaman ini.
     <Animated.View
-      entering={FadeInDown.duration(420).reduceMotion(ReduceMotion.System)}
+      entering={FadeInDown.duration(300)
+        .easing(Easing.bezier(0.23, 1, 0.32, 1))
+        .reduceMotion(ReduceMotion.System)}
       style={{ borderRadius: 32, boxShadow: shadows.glow }}
     >
       <LinearGradient

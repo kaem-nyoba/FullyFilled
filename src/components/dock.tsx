@@ -26,7 +26,8 @@ const CIRCLE = 52;
 const PADDING = 8;
 const GAP = 5;
 const LABEL_HEIGHT = 20;
-const SPRING = { damping: 19, stiffness: 210, mass: 0.8, reduceMotion: ReduceMotion.System };
+/** Pindah tab terjadi puluhan kali sehari: tanpa pantulan supaya tenang. */
+const SPRING = { duration: 360, dampingRatio: 1, reduceMotion: ReduceMotion.System } as const;
 
 type DockItemProps = {
   label: string;

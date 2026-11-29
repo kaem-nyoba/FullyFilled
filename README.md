@@ -103,7 +103,6 @@ berupa data contoh:
 - **Ide makan**: katalog statis di `src/data/recipes.ts`, diurutkan menurut bahan yang kamu punya.
 - **Daftar**: akun hanya dibuat di perangkat.
 - **Notifikasi**: isinya contoh. Pilihan pengingat tersimpan, tetapi notifikasinya belum dikirim.
-- **Peta**: gambar ilustrasi, belum peta sungguhan.
 - **Placeholder**: "Lupa kata sandi?", "Ubah lokasi", dan "Mulai jalan" menampilkan pemberitahuan
   singkat karena fiturnya belum dibuat.
 

@@ -30,7 +30,7 @@ export function ProgressCard({ state }: { state: ProgressState }) {
 
       {state.status === 'unavailable' ? (
         <Text color={colors.mutedForeground} variant="caption">
-          Progres belum bisa dimuat. Periksa koneksi internetmu.
+          {state.message}
         </Text>
       ) : null}
 
