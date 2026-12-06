@@ -6,6 +6,7 @@ import { nutritionRouter } from "./routes/nutrition";
 import { plansRouter } from "./routes/plans";
 import { rootRouter } from "./routes/root";
 import { trailsRouter } from "./routes/trails";
+import { docsRouter } from "./routes/docs";
 import { walkPlansRouter } from "./routes/walkPlans";
 
 export function App() {
@@ -22,7 +23,7 @@ export function App() {
   app.use("/api", accountRouter); // daftar, masuk, profil
   app.use("/api", nutritionRouter);
   app.use("/api", trailsRouter);
-
+  app.use("/api", docsRouter); // dokumentasi: /api/docs/
   app.use(notFound);
   app.use(errorHandler);
   return app;

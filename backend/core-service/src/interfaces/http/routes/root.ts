@@ -8,10 +8,7 @@ rootRouter.get("/", (_req, res) => {
     name: "FullyFilled Core Service (inggrisbng2)",
     version: "0.1.0",
     description: "Rute jalan kaki sehat, estimasi kalori, dan progres target harian.",
-    docs: {
-      readme: "https://github.com/kaem-nyoba/FullyFilled/blob/main/backend/README.md",
-      openapi: "https://github.com/kaem-nyoba/FullyFilled/blob/main/backend/openapi.yaml",
-    },
+    docs: "https://inggrisbng2.stei.site/api/docs/",
     endpoints: [
       { method: "GET", path: "/api/health", auth: "none", description: "Cek service dan database" },
       {
