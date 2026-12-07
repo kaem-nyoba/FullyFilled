@@ -1,7 +1,6 @@
 import { get } from "node:https";
 import { config } from "../config";
 import { DomainError } from "../domain/errors";
-import type { ElevationProvider } from "../domain/terrain";
 import type { LatLng } from "../domain/walk";
 
 type OpenMeteoResponse = { elevation?: number[] };
@@ -32,22 +31,21 @@ function getJsonIpv4(url: string, timeoutMs: number): Promise<unknown> {
   });
 }
 
-export class OpenMeteoElevationProvider implements ElevationProvider {
-  async elevations(points: LatLng[]): Promise<number[]> {
-    const lat = points.map((p) => p.lat).join(",");
-    const lng = points.map((p) => p.lng).join(",");
-    const url = `${config.elevationBaseUrl}/v1/elevation?latitude=${lat}&longitude=${lng}`;
+/** Ketinggian (meter) untuk tiap titik, urutan sama dengan input. */
+export async function elevations(points: LatLng[]): Promise<number[]> {
+  const lat = points.map((p) => p.lat).join(",");
+  const lng = points.map((p) => p.lng).join(",");
+  const url = `${config.elevationBaseUrl}/v1/elevation?latitude=${lat}&longitude=${lng}`;
 
-    let body: OpenMeteoResponse | null = null;
-    try {
-      body = (await getJsonIpv4(url, 5000)) as OpenMeteoResponse;
-    } catch {
-      // jaringan putus, timeout, atau status bukan 200: ditangani di bawah
-    }
-
-    if (!body?.elevation || body.elevation.length !== points.length) {
-      throw new DomainError("ELEVATION_UNAVAILABLE", "Layanan elevasi sedang tidak bisa dihubungi, coba lagi nanti.");
-    }
-    return body.elevation;
+  let body: OpenMeteoResponse | null = null;
+  try {
+    body = (await getJsonIpv4(url, 5000)) as OpenMeteoResponse;
+  } catch {
+    // jaringan putus, timeout, atau status bukan 200: ditangani di bawah
   }
+
+  if (!body?.elevation || body.elevation.length !== points.length) {
+    throw new DomainError("ELEVATION_UNAVAILABLE", "Layanan elevasi sedang tidak bisa dihubungi, coba lagi nanti.");
+  }
+  return body.elevation;
 }

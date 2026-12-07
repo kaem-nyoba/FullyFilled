@@ -45,7 +45,8 @@ Akun demo di layar masuk: `demo@fullyfilled.app` / `Demo1234`.
 ## Backend dan API
 
 Repositori ini monorepo. Backend (core service) ada di folder [`backend/`](backend/README.md) dan
-berjalan di `https://inggrisbng2.stei.site/api`. Kontrak API: [`backend/openapi.yaml`](backend/openapi.yaml).
+berjalan di `https://inggrisbng2.stei.site/api`. Dokumentasi endpoint:
+[`/api/docs`](https://inggrisbng2.stei.site/api/docs). Kontrak OpenAPI: [`backend/openapi.yaml`](backend/openapi.yaml).
 
 Semua panggilan API dari aplikasi lewat [`src/services/ApiService.ts`](src/services/ApiService.ts):
 

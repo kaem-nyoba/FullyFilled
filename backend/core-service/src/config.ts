@@ -1,4 +1,4 @@
-function priority(name: string, awal?: string): string {
+function env(name: string, awal?: string): string {
   const nilai = process.env[name] ?? awal;
   if (nilai === undefined || nilai === "") {
     throw new Error(`Variabel lingkungan ${name} belum diisi`);
@@ -18,16 +18,16 @@ function parseApiKeys(raw: string | undefined): Map<string, string> {
 
 export const config = {
   port: Number(process.env.PORT ?? 3000),
-  pbUrl: priority("PB_URL", "http://localhost:8090"),
-  osrmBaseUrl: priority("OSRM_BASE_URL", "https://routing.openstreetmap.de/routed-foot"),
-  elevationBaseUrl: priority("ELEVATION_BASE_URL", "https://api.open-meteo.com"),
+  pbUrl: env("PB_URL", "http://localhost:8090"),
+  osrmBaseUrl: env("OSRM_BASE_URL", "https://routing.openstreetmap.de/routed-foot"),
+  elevationBaseUrl: env("ELEVATION_BASE_URL", "https://api.open-meteo.com"),
   apiKeys: parseApiKeys(process.env.API_KEYS),
-  intakelyBaseUrl: priority("INTAKELY_BASE_URL", "https://jensenhuang.stei.fun"),
+  intakelyBaseUrl: env("INTAKELY_BASE_URL", "https://jensenhuang.stei.fun"),
   // Boleh kosong: fitur gizi lalu menjawab 503, service lain tetap jalan.
   intakelyKey: process.env.INTAKELY_PARTNER_KEY ?? "",
   // API Trails kelompok Salma: login akun layanan kita di sana, lalu pakai Bearer token-nya.
   // Boleh kosong: fitur trek lalu menjawab 503, service lain tetap jalan.
-  salmaBaseUrl: priority("SALMA_BASE_URL", "https://matchabaobei.stei.fun/api/v1"),
+  salmaBaseUrl: env("SALMA_BASE_URL", "https://matchabaobei.stei.fun/api/v1"),
   salmaEmail: process.env.SALMA_EMAIL ?? "",
   salmaPassword: process.env.SALMA_PASSWORD ?? "",
   // Akun & data pengguna. Boleh kosong: fitur akun lalu menjawab 503, fitur rute tetap jalan.

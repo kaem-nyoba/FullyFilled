@@ -1,18 +1,8 @@
-import type { ActivityType, Sex } from "../../domain/activity";
+import type { Profile, User } from "../../domain/account";
 import { DomainError } from "../../domain/errors";
-import type {
-  NewWalkPlan,
-  Profile,
-  ProfileRepository,
-  User,
-  UserRepository,
-  WalkPlan,
-  WalkPlanRepository,
-  WalkPlanStatus,
-} from "../../domain/user";
-import type { LatLng } from "../../domain/walk";
-import { fromPbDate, isPbId, PocketBaseClient, PocketBaseError, toPbDate } from "./pocketBaseClient";
-
+import type { ActivityType, LatLng, Sex } from "../../domain/walk";
+import type { NewWalkPlan, WalkPlan, WalkPlanStatus } from "../../domain/walkPlan";
+import { fromPbDate, isPbId, pbRequest, PocketBaseError, toPbDate } from "./pocketBaseClient";
 // Bentuk record PocketBase (ACL: format ini tidak keluar dari folder infrastructure).
 type PbUser = { id: string; name: string; email: string };
 type PbProfile = {
@@ -40,8 +30,6 @@ type PbWalkPlan = {
   created: string;
 };
 type PbList<T> = { items: T[] };
-
-const client = new PocketBaseClient();
 
 const toUser = (record: PbUser): User => ({ id: record.id, name: record.name, email: record.email });
 
@@ -77,137 +65,142 @@ function userFilter(userId: string): string {
   return `user="${userId}"`;
 }
 
-export class PbUserRepository implements UserRepository {
-  async create(input: { name: string; email: string; password: string }): Promise<User> {
-    try {
-      const record = await client.request<PbUser>("/api/collections/users/records", {
-        method: "POST",
-        body: { ...input, passwordConfirm: input.password, emailVisibility: false },
-      });
-      return toUser(record);
-    } catch (error) {
-      if (error instanceof PocketBaseError && error.data.email?.code === "validation_not_unique") {
-        throw new DomainError("EMAIL_TAKEN", "Email sudah terdaftar.");
-      }
-      if (error instanceof PocketBaseError && error.status === 400) {
-        throw new DomainError("VALIDATION_ERROR", "Data akun tidak valid.");
-      }
-      throw error;
-    }
-  }
+// ===== User =====
 
-  async verifyPassword(email: string, password: string): Promise<User | null> {
-    try {
-      // Endpoint login milik PocketBase: kata sandi dicocokkan dengan hash yang tersimpan.
-      const auth = await client.request<{ record: PbUser }>("/api/collections/users/auth-with-password", {
-        method: "POST",
-        body: { identity: email, password },
-        asSuperuser: false,
-      });
-      return toUser(auth.record);
-    } catch (error) {
-      if (error instanceof PocketBaseError && error.status === 400) return null;
-      throw error;
-    }
-  }
-
-  async findById(id: string): Promise<User | null> {
-    if (!isPbId(id)) return null;
-    try {
-      return toUser(await client.request<PbUser>(`/api/collections/users/records/${id}`));
-    } catch (error) {
-      if (error instanceof PocketBaseError && error.status === 404) return null;
-      throw error;
-    }
-  }
-}
-
-export class PbProfileRepository implements ProfileRepository {
-  private async findRecord(userId: string): Promise<PbProfile | null> {
-    const filter = encodeURIComponent(userFilter(userId));
-    const list = await client.request<PbList<PbProfile>>(
-      `/api/collections/profiles/records?filter=${filter}&perPage=1&skipTotal=1`,
-    );
-    return list.items[0] ?? null;
-  }
-
-  async findByUser(userId: string): Promise<Profile | null> {
-    const record = await this.findRecord(userId);
-    return record ? toProfile(record) : null;
-  }
-
-  async save(userId: string, profile: Profile): Promise<Profile> {
-    // null dikirim sebagai 0 / "" supaya field benar-benar dikosongkan di PocketBase.
-    const body = {
-      user: userId,
-      currentKg: profile.currentKg ?? 0,
-      goalKg: profile.goalKg ?? 0,
-      heightCm: profile.heightCm ?? 0,
-      ageYears: profile.ageYears ?? 0,
-      sex: profile.sex ?? "",
-      dailyWalkTargetM: profile.dailyWalkTargetM ?? 0,
-    };
-    const existing = await this.findRecord(userId);
-    const record = existing
-      ? await client.request<PbProfile>(`/api/collections/profiles/records/${existing.id}`, { method: "PATCH", body })
-      : await client.request<PbProfile>("/api/collections/profiles/records", { method: "POST", body });
-    return toProfile(record);
-  }
-}
-
-export class PbWalkPlanRepository implements WalkPlanRepository {
-  async create(plan: NewWalkPlan): Promise<WalkPlan> {
-    const record = await client.request<PbWalkPlan>("/api/collections/walk_plans/records", {
+export async function createUser(input: { name: string; email: string; password: string }): Promise<User> {
+  try {
+    const record = await pbRequest<PbUser>("/api/collections/users/records", {
       method: "POST",
-      body: {
-        user: plan.userId,
-        destinationName: plan.destinationName ?? "",
-        origin: plan.origin,
-        destination: plan.destination,
-        distanceM: plan.distanceM,
-        activity: plan.activity,
-        durationMin: plan.durationMin,
-        caloriesKcal: plan.caloriesKcal,
-        status: "planned",
-      },
+      body: { ...input, passwordConfirm: input.password, emailVisibility: false },
     });
-    return toWalkPlan(record);
-  }
-
-  async findById(id: string): Promise<WalkPlan | null> {
-    if (!isPbId(id)) return null;
-    try {
-      return toWalkPlan(await client.request<PbWalkPlan>(`/api/collections/walk_plans/records/${id}`));
-    } catch (error) {
-      if (error instanceof PocketBaseError && error.status === 404) return null;
-      throw error;
+    return toUser(record);
+  } catch (error) {
+    if (error instanceof PocketBaseError && error.data.email?.code === "validation_not_unique") {
+      throw new DomainError("EMAIL_TAKEN", "Email sudah terdaftar.");
     }
+    if (error instanceof PocketBaseError && error.status === 400) {
+      throw new DomainError("VALIDATION_ERROR", "Data akun tidak valid.");
+    }
+    throw error;
   }
+}
 
-  async listByUser(userId: string, options: { status?: WalkPlanStatus; limit: number }): Promise<WalkPlan[]> {
-    const status = options.status ? ` && status="${options.status}"` : "";
-    const filter = encodeURIComponent(`${userFilter(userId)}${status}`);
-    const list = await client.request<PbList<PbWalkPlan>>(
-      `/api/collections/walk_plans/records?filter=${filter}&sort=-created&perPage=${options.limit}&skipTotal=1`,
-    );
-    return list.items.map(toWalkPlan);
-  }
-
-  async markCompleted(id: string, at: Date): Promise<WalkPlan> {
-    const record = await client.request<PbWalkPlan>(`/api/collections/walk_plans/records/${id}`, {
-      method: "PATCH",
-      body: { status: "completed", completedAt: toPbDate(at) },
+/** User bila email + kata sandi cocok, null bila tidak. */
+export async function verifyPassword(email: string, password: string): Promise<User | null> {
+  try {
+    // Endpoint login milik PocketBase: kata sandi dicocokkan dengan hash yang tersimpan.
+    const auth = await pbRequest<{ record: PbUser }>("/api/collections/users/auth-with-password", {
+      method: "POST",
+      body: { identity: email, password },
+      asSuperuser: false,
     });
-    return toWalkPlan(record);
+    return toUser(auth.record);
+  } catch (error) {
+    if (error instanceof PocketBaseError && error.status === 400) return null;
+    throw error;
   }
+}
 
-  async listCompletedSince(userId: string, since: Date): Promise<WalkPlan[]> {
-    const filter = encodeURIComponent(
-      `${userFilter(userId)} && status="completed" && completedAt>="${toPbDate(since)}"`,
-    );
-    const list = await client.request<PbList<PbWalkPlan>>(
-      `/api/collections/walk_plans/records?filter=${filter}&perPage=200&skipTotal=1`,
-    );
-    return list.items.map(toWalkPlan);
+export async function findUser(id: string): Promise<User | null> {
+  if (!isPbId(id)) return null;
+  try {
+    return toUser(await pbRequest<PbUser>(`/api/collections/users/records/${id}`));
+  } catch (error) {
+    if (error instanceof PocketBaseError && error.status === 404) return null;
+    throw error;
   }
+}
+
+// ===== Profile =====
+
+async function findProfileRecord(userId: string): Promise<PbProfile | null> {
+  const filter = encodeURIComponent(userFilter(userId));
+  const list = await pbRequest<PbList<PbProfile>>(
+    `/api/collections/profiles/records?filter=${filter}&perPage=1&skipTotal=1`,
+  );
+  return list.items[0] ?? null;
+}
+
+export async function findProfile(userId: string): Promise<Profile | null> {
+  const record = await findProfileRecord(userId);
+  return record ? toProfile(record) : null;
+}
+
+/** Ganti seluruh profil (nilai null = dikosongkan). */
+export async function saveProfile(userId: string, profile: Profile): Promise<Profile> {
+  // null dikirim sebagai 0 / "" supaya field benar-benar dikosongkan di PocketBase.
+  const body = {
+    user: userId,
+    currentKg: profile.currentKg ?? 0,
+    goalKg: profile.goalKg ?? 0,
+    heightCm: profile.heightCm ?? 0,
+    ageYears: profile.ageYears ?? 0,
+    sex: profile.sex ?? "",
+    dailyWalkTargetM: profile.dailyWalkTargetM ?? 0,
+  };
+  const existing = await findProfileRecord(userId);
+  const record = existing
+    ? await pbRequest<PbProfile>(`/api/collections/profiles/records/${existing.id}`, { method: "PATCH", body })
+    : await pbRequest<PbProfile>("/api/collections/profiles/records", { method: "POST", body });
+  return toProfile(record);
+}
+
+// ===== Walk plan =====
+
+export async function saveWalkPlan(plan: NewWalkPlan): Promise<WalkPlan> {
+  const record = await pbRequest<PbWalkPlan>("/api/collections/walk_plans/records", {
+    method: "POST",
+    body: {
+      user: plan.userId,
+      destinationName: plan.destinationName ?? "",
+      origin: plan.origin,
+      destination: plan.destination,
+      distanceM: plan.distanceM,
+      activity: plan.activity,
+      durationMin: plan.durationMin,
+      caloriesKcal: plan.caloriesKcal,
+      status: "planned",
+    },
+  });
+  return toWalkPlan(record);
+}
+
+export async function findWalkPlan(id: string): Promise<WalkPlan | null> {
+  if (!isPbId(id)) return null;
+  try {
+    return toWalkPlan(await pbRequest<PbWalkPlan>(`/api/collections/walk_plans/records/${id}`));
+  } catch (error) {
+    if (error instanceof PocketBaseError && error.status === 404) return null;
+    throw error;
+  }
+}
+
+export async function listWalkPlans(
+  userId: string,
+  options: { status?: WalkPlanStatus; limit: number },
+): Promise<WalkPlan[]> {
+  const status = options.status ? ` && status="${options.status}"` : "";
+  const filter = encodeURIComponent(`${userFilter(userId)}${status}`);
+  const list = await pbRequest<PbList<PbWalkPlan>>(
+    `/api/collections/walk_plans/records?filter=${filter}&sort=-created&perPage=${options.limit}&skipTotal=1`,
+  );
+  return list.items.map(toWalkPlan);
+}
+
+export async function markWalkPlanCompleted(id: string, at: Date): Promise<WalkPlan> {
+  const record = await pbRequest<PbWalkPlan>(`/api/collections/walk_plans/records/${id}`, {
+    method: "PATCH",
+    body: { status: "completed", completedAt: toPbDate(at) },
+  });
+  return toWalkPlan(record);
+}
+
+export async function listCompletedWalkPlansSince(userId: string, since: Date): Promise<WalkPlan[]> {
+  const filter = encodeURIComponent(
+    `${userFilter(userId)} && status="completed" && completedAt>="${toPbDate(since)}"`,
+  );
+  const list = await pbRequest<PbList<PbWalkPlan>>(
+    `/api/collections/walk_plans/records?filter=${filter}&perPage=200&skipTotal=1`,
+  );
+  return list.items.map(toWalkPlan);
 }
