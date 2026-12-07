@@ -28,8 +28,3 @@ export type TrailQuery = {
   maxDurationMin?: number;
   near?: LatLng;
 };
-
-// Kontrak "penyedia trek". Domain hanya kenal ini, tidak kenal API kelompok Salma.
-export interface TrailProvider {
-  search(query: TrailQuery): Promise<{ total: number; trails: Trail[] }>;
-}
