@@ -38,7 +38,7 @@ dan progres target harian**, serta meneruskan data **gizi** dan **trek wisata** 
  │                                ├──▶ OSRM publik (rute jalan kaki)            lewat SSH tunnel│
  │                                ├──▶ Open-Meteo (elevasi)                                     │
  │                                ├──▶ API Intakely kelompok Dani (gizi)                        │
- │                                └──▶ API Trails kelompok Salma (trek wisata)                  │
+ │                                └──▶ API NusaJalur kelompok Salma (wisata jalan kaki)         │
  └──────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -82,7 +82,7 @@ core-service/src/
     walk.ts              LatLng, aturan jarak (checkRoute), aktivitas + kalori (BMR), penilaian trek
     walkPlan.ts          WalkPlan, aturan buat/selesai, progres harian (WIB)
     account.ts           User, Profile
-    trail.ts             model Trail
+    trail.ts             model TourPlace (lokasi wisata) dan Trail (rute terukur)
     errors.ts            DomainError dan daftar kode error
   application/           use case: menggabungkan aturan domain dengan data dari infrastructure
     walk.ts              estimateWalk, assessRouteTerrain
@@ -92,7 +92,7 @@ core-service/src/
     osrm.ts              rute jalan kaki (OSRM)
     openMeteo.ts         elevasi (Open-Meteo)
     intakely.ts          gizi (API kelompok Dani)
-    trailProvider.ts     trek wisata (API kelompok Salma)
+    trailProvider.ts     wisata jalan kaki (API kelompok Salma)
     jwt.ts               membuat dan memeriksa token login
     pocketbase/          klien PocketBase + fungsi simpan/baca user, profil, rencana jalan
   interfaces/http/       Express: middleware (API key, login), validasi, format error
@@ -110,7 +110,7 @@ tidak bergantung pada Express, PocketBase, atau layanan luar.
 
 **Anti-Corruption Layer:** setiap layanan luar punya satu file adapter yang menerjemahkan format mereka
 ke model kita, misalnya OSRM (`lng,lat`, `distance`) menjadi `{ lat, lng }` dan `distanceM`, Salma
-(`lon`, snake_case) menjadi `Trail`. Kalau penyedia berubah, cukup satu file adapter yang diubah.
+(`lon`, snake_case) menjadi `TourPlace` dan `Trail`. Kalau penyedia berubah, cukup satu file adapter yang diubah.
 
 Padanan istilah makalah DDD dengan kode:
 
@@ -225,18 +225,19 @@ di Dockerfile memakai `wget -4`, dan adapter Open-Meteo memanggil lewat IPv4 saj
 
 | Arah | Kelompok | Data | Status |
 |---|---|---|---|
-| Kami memakai | Kelompok Salma | `GET /api/v1/trails` (Bearer token): trek wisata jalan kaki terkurasi, dipakai di tab Sekitar → Wisata | ✅ Terhubung |
+| Kami memakai | Kelompok Salma | `GET /public/destinations-nearby` dan `GET /public/measured-trails` (X-API-Key): lokasi wisata jalan kaki di sekitar + rute wisata terukur, dipakai di tab Sekitar → Wisata | ✅ Terhubung |
 | Kami memakai | Kelompok Dani | `GET /api/v1/ingredients` (partner key): info gizi bahan makanan | ✅ Terhubung |
 | Kami menyediakan | Semua kelompok | `POST /walk-plans/estimate`: rute, pace, dan kalori jalan/lari | ✅ Tersedia |
 | Kami menyediakan | Semua kelompok | `POST /walk-plans/terrain`: rekomendasi trek dari elevasi | ✅ Tersedia |
 
-**API kelompok Salma** (`https://matchabaobei.stei.fun/api/v1`). Server kita masuk lewat
-`POST /auth/login` dengan akun layanan (`SALMA_EMAIL`, `SALMA_PASSWORD` di `.env`), menyimpan
-`access_token` di memori, dan masuk ulang sekali bila token ditolak (`401`). Adapter
-`infrastructure/trailProvider.ts` menerjemahkan jawabannya ke model `Trail` (camelCase, meter, `lng`).
-Bila server Salma mati atau akun belum diatur, `/trails` menjawab `503 TRAILS_UNAVAILABLE` dan fitur
-lain tetap jalan. Setiap pemanggilan dicatat di log core-service dengan awalan `[salma]` (tanpa token
-dan sandi).
+**API kelompok Salma** (NusaJalur, `https://matchabaobei.stei.fun/api/v1`). Endpoint kita
+`GET /api/trails?lat=&lng=&radiusM=&minKcal=&maxKcal=` memanggil dua endpoint publik Salma secara
+bersamaan dengan header `X-API-Key` (`SALMA_API_KEY` di `.env`): `/public/destinations-nearby`
+(lokasi wisata di sekitar) dan `/public/measured-trails` (rute wisata terukur). Adapter
+`infrastructure/trailProvider.ts` menerjemahkan jawabannya ke `{ places, trails }` (camelCase, meter,
+`lng`). Server Salma kadang menjawab `502`, jadi dicoba ulang sekali. Bila server Salma mati atau kunci
+belum diatur, `/trails` menjawab `503 TRAILS_UNAVAILABLE` dan fitur lain tetap jalan. Setiap
+pemanggilan dicatat di log core-service dengan awalan `[salma]` (tanpa kunci).
 
 **API kelompok Dani** (Intakely, `https://jensenhuang.stei.fun`). Server kita memanggil
 `GET /api/v1/ingredients` dengan partner key (`INTAKELY_PARTNER_KEY` di `.env`). Adapter

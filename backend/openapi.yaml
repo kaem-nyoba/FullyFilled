@@ -222,26 +222,23 @@ paths:
   /trails:
     get:
       tags: [Trails]
-      summary: Trek wisata jalan kaki terkurasi (lewat API kelompok Salma)
+      summary: Lokasi wisata jalan kaki di sekitar + rute wisata terukur (lewat API kelompok Salma)
       description: |
-        Meneruskan pencarian ke `GET /api/v1/trails` milik kelompok Salma. Server ini masuk dengan akun
-        layanan FullyFilled di sana (Bearer token disimpan di server), lalu menerjemahkan jawabannya ke
-        format FullyFilled: camelCase, meter, dan `lng` (bukan `lon`). Field yang tidak diberikan
-        penyedia bernilai `null`.
+        Server ini memanggil dua endpoint publik NusaJalur (API kelompok Salma) secara bersamaan,
+        memakai `X-API-Key` dari Salma yang hanya disimpan di server:
+        `GET /public/destinations-nearby` (lokasi wisata di sekitar) dan `GET /public/measured-trails`
+        (rute wisata yang sudah diukur). Jawabannya diterjemahkan ke format FullyFilled: camelCase, meter,
+        dan `lng` (bukan `lon`). Bila Salma menjawab 502, dicoba ulang sekali. Data Salma hanya ada di
+        Bandung, jadi di kota lain `places` kosong (daftar `trails` tidak disaring lokasi).
       parameters:
-        - { name: theme, in: query, required: false, schema: { type: string, minLength: 1, maxLength: 50 } }
-        - { name: city, in: query, required: false, schema: { type: string, minLength: 1, maxLength: 50 }, example: Bandung }
-        - { name: maxDurationMin, in: query, required: false, schema: { type: number, minimum: 1, maximum: 600 } }
-        - name: lat
-          in: query
-          required: false
-          description: Lokasi pengguna. Dikirim berdua dengan `lng`, untuk mengisi `distanceFromUserM`.
-          schema: { type: number, minimum: -90, maximum: 90 }
-          example: -6.9036
-        - { name: lng, in: query, required: false, schema: { type: number, minimum: -180, maximum: 180 }, example: 107.6265 }
+        - { name: lat, in: query, required: true, description: Lokasi pencarian., schema: { type: number, minimum: -90, maximum: 90 }, example: -6.9036 }
+        - { name: lng, in: query, required: true, schema: { type: number, minimum: -180, maximum: 180 }, example: 107.6265 }
+        - { name: radiusM, in: query, required: false, description: Radius pencarian lokasi (bawaan 1000)., schema: { type: number, minimum: 100, maximum: 10000 }, example: 1000 }
+        - { name: minKcal, in: query, required: false, description: Saring rute dengan kalori minimal ini., schema: { type: number, minimum: 0, maximum: 5000 }, example: 100 }
+        - { name: maxKcal, in: query, required: false, description: Saring rute dengan kalori maksimal ini., schema: { type: number, minimum: 0, maximum: 5000 }, example: 150 }
       responses:
         '200':
-          description: Daftar trek
+          description: Lokasi wisata di sekitar dan daftar rute wisata terukur
           content:
             application/json:
               schema: { $ref: '#/components/schemas/TrailList' }
@@ -249,11 +246,11 @@ paths:
         '401': { $ref: '#/components/responses/InvalidApiKey' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
         '503':
-          description: API kelompok Salma tidak tersedia, timeout, atau akun layanan belum diatur
+          description: API kelompok Salma tidak tersedia, timeout, atau `SALMA_API_KEY` belum diatur
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
-              example: { error: { code: TRAILS_UNAVAILABLE, message: Layanan trek wisata sedang tidak tersedia, coba lagi nanti. } }
+              example: { error: { code: TRAILS_UNAVAILABLE, message: Layanan wisata jalan kaki sedang tidak tersedia, coba lagi nanti. } }
 
   /auth/register:
     post:
@@ -820,32 +817,47 @@ components:
         dailyTargetM: { type: integer, example: 3000 }
         remainingM: { type: integer, description: Tidak pernah negatif., example: 742 }
 
+    TourPlace:
+      type: object
+      description: Lokasi wisata jalan kaki di sekitar titik pencarian.
+      required: [id, name, category, description, lat, lng, distanceM, trailId, trailTitle, umkmName, promo]
+      properties:
+        id: { type: string, example: wp-cilaki-03 }
+        name: { type: string, example: Taman Cibeunying }
+        category: { type: string, description: 'Dari Salma, mis. taman, kuliner, heritage, sejarah, arsitektur.', example: taman }
+        description: { type: string, example: Taman kota teduh dengan pohon-pohon besar dan jalur jalan kaki. }
+        lat: { type: number, example: -6.90522 }
+        lng: { type: number, example: 107.62445 }
+        distanceM: { type: integer, description: Jarak dari titik pencarian., example: 289 }
+        trailId: { type: string, description: Sama dengan `Trail.id`., example: trail-taman-cilaki }
+        trailTitle: { type: string, example: Museum Geologi & Taman Tematik Cilaki }
+        umkmName: { type: string, nullable: true, example: Gerobak Es Kelapa Cibeunying }
+        promo: { type: string, nullable: true, example: Potongan Rp 2.000 es kelapa muda }
+
     Trail:
       type: object
-      required: [id, name, theme, city, description, distanceM, durationMin, steps, caloriesKcal, priceIdr, distanceFromUserM, curatorName, start]
+      description: Rute wisata jalan kaki yang sudah diukur.
+      required: [id, name, theme, description, city, distanceM, durationMin, steps, caloriesKcal, difficulty]
       properties:
-        id: { type: string }
-        name: { type: string }
-        theme: { type: string, nullable: true }
-        city: { type: string, nullable: true, example: Bandung }
-        description: { type: string, nullable: true }
-        distanceM: { type: integer, nullable: true, example: 2400 }
-        durationMin: { type: integer, nullable: true, example: 35 }
-        steps: { type: integer, nullable: true, example: 3200 }
-        caloriesKcal: { type: integer, nullable: true, example: 140 }
-        priceIdr: { type: integer, nullable: true, example: 25000 }
-        distanceFromUserM: { type: integer, nullable: true, description: Hanya terisi bila lat dan lng dikirim., example: 1200 }
-        curatorName: { type: string, nullable: true }
-        start:
-          nullable: true
-          description: Titik awal trek, bila penyedia memberikannya.
-          allOf: [{ $ref: '#/components/schemas/LatLng' }]
+        id: { type: string, example: trail-taman-cilaki }
+        name: { type: string, example: Museum Geologi & Taman Tematik Cilaki }
+        theme: { type: string, example: alam }
+        description: { type: string }
+        city: { type: string, example: Bandung }
+        distanceM: { type: integer, example: 1500 }
+        durationMin: { type: integer, example: 40 }
+        steps: { type: integer, example: 2000 }
+        caloriesKcal: { type: integer, example: 100 }
+        difficulty: { type: string, example: Mudah }
 
     TrailList:
       type: object
-      required: [total, trails]
+      required: [places, trails]
       properties:
-        total: { type: integer }
+        places:
+          type: array
+          description: Urut dari yang terdekat.
+          items: { $ref: '#/components/schemas/TourPlace' }
         trails:
           type: array
           items: { $ref: '#/components/schemas/Trail' }
