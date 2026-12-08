@@ -83,14 +83,6 @@ export function assertValid(details: Detail[]): void {
 }
 
 
-/** Teks dari query string (opsional): tidak dikirim → undefined. */
-export function readQueryText(value: unknown, field: string, details: Detail[]): string | undefined {
-  if (value === undefined) return undefined;
-  const text = typeof value === "string" ? value.trim() : "";
-  if (text.length < 1 || text.length > 50) details.push({ field, message: "Harus teks 1–50 karakter." });
-  return text;
-}
-
 /** Angka dari query string (opsional): query selalu berupa teks, jadi diubah ke angka dulu. */
 export function readQueryNumber(
   value: unknown,

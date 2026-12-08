@@ -25,11 +25,10 @@ export const config = {
   intakelyBaseUrl: env("INTAKELY_BASE_URL", "https://jensenhuang.stei.fun"),
   // Boleh kosong: fitur gizi lalu menjawab 503, service lain tetap jalan.
   intakelyKey: process.env.INTAKELY_PARTNER_KEY ?? "",
-  // API Trails kelompok Salma: login akun layanan kita di sana, lalu pakai Bearer token-nya.
-  // Boleh kosong: fitur trek lalu menjawab 503, service lain tetap jalan.
+  // NusaJalur (API kelompok Salma): endpoint publik antarkelompok, pakai X-API-Key dari Salma.
+  // Boleh kosong: fitur wisata lalu menjawab 503, service lain tetap jalan.
   salmaBaseUrl: env("SALMA_BASE_URL", "https://matchabaobei.stei.fun/api/v1"),
-  salmaEmail: process.env.SALMA_EMAIL ?? "",
-  salmaPassword: process.env.SALMA_PASSWORD ?? "",
+  salmaApiKey: process.env.SALMA_API_KEY ?? "",
   // Akun & data pengguna. Boleh kosong: fitur akun lalu menjawab 503, fitur rute tetap jalan.
   pbAdminEmail: process.env.PB_ADMIN_EMAIL ?? "",
   pbAdminPassword: process.env.PB_ADMIN_PASSWORD ?? "",

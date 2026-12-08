@@ -141,7 +141,7 @@ Semua error (dari gateway maupun service) memakai bentuk yang sama. Error valida
 | 503 | `ROUTING_UNAVAILABLE` | Mesin rute (OSRM) tidak bisa dihubungi | Coba lagi nanti |
 | 503 | `ELEVATION_UNAVAILABLE` | Layanan elevasi tidak bisa dihubungi | Coba lagi nanti, `/estimate` tetap bisa |
 | 503 | `NUTRITION_UNAVAILABLE` | API gizi kelompok Dani tidak tersedia | Coba lagi nanti |
-| 503 | `TRAILS_UNAVAILABLE` | API trek kelompok Salma tidak tersedia | Coba lagi nanti |
+| 503 | `TRAILS_UNAVAILABLE` | API wisata jalan kaki kelompok Salma (NusaJalur) tidak tersedia | Coba lagi nanti |
 | 503 | `DATABASE_UNAVAILABLE` | Database terganggu | Coba lagi nanti |
 | 503 | `AUTH_UNAVAILABLE` | Fitur akun belum dikonfigurasi di server | Kabari kami |
 | 500 | `INTERNAL_ERROR` | Kesalahan di server | Kabari kami beserta waktu kejadian |

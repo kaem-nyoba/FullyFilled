@@ -1,29 +1,29 @@
 import { Router } from "express";
-import type { TrailQuery } from "../../../domain/trail";
 import { searchTrails } from "../../../infrastructure/trailProvider";
 import { requireApiKey } from "../middleware";
-import { assertValid, readQueryNumber, readQueryText, type Detail } from "../validation";
+import { assertValid, readQueryNumber, type Detail } from "../validation";
 
 export const trailsRouter = Router();
 
-// GET /api/trails?theme=&city=&maxDurationMin=&lat=&lng=
-// Trek wisata jalan kaki dari API kelompok Salma (dipanggil lewat server ini).
+// GET /api/trails?lat=&lng=&radiusM=&minKcal=&maxKcal=
+// Lokasi wisata jalan kaki di sekitar + rute wisata terukur, dari NusaJalur (API kelompok Salma).
 trailsRouter.get("/trails", requireApiKey, async (req, res) => {
   const details: Detail[] = [];
   const q = req.query;
-  const query: TrailQuery = {
-    theme: readQueryText(q.theme, "theme", details),
-    city: readQueryText(q.city, "city", details),
-    maxDurationMin: readQueryNumber(q.maxDurationMin, "maxDurationMin", 1, 600, details),
-  };
   const lat = readQueryNumber(q.lat, "lat", -90, 90, details);
   const lng = readQueryNumber(q.lng, "lng", -180, 180, details);
-  if ((lat === undefined) !== (lng === undefined)) {
-    details.push({ field: lat === undefined ? "lat" : "lng", message: "lat dan lng dikirim berdua." });
-  } else if (lat !== undefined && lng !== undefined) {
-    query.near = { lat, lng };
-  }
+  if (lat === undefined) details.push({ field: "lat", message: "Wajib diisi." });
+  if (lng === undefined) details.push({ field: "lng", message: "Wajib diisi." });
+  const radiusM = readQueryNumber(q.radiusM, "radiusM", 100, 10000, details);
+  const minKcal = readQueryNumber(q.minKcal, "minKcal", 0, 5000, details);
+  const maxKcal = readQueryNumber(q.maxKcal, "maxKcal", 0, 5000, details);
   assertValid(details);
 
-  res.json(await searchTrails(query));
+  const result = await searchTrails({
+    near: { lat: Number(lat), lng: Number(lng) }, // sudah pasti angka: dicek di atas
+    radiusM: radiusM ?? 1000,
+    minKcal,
+    maxKcal,
+  });
+  res.json(result);
 });

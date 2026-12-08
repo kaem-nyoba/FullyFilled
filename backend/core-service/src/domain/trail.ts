@@ -1,30 +1,41 @@
 import type { LatLng } from "./walk";
 
-/**
- * Trek wisata jalan kaki yang dikurasi (dari layanan Trails kelompok Salma).
- * Field yang tidak diberikan penyedia bernilai null, bukan 0.
- */
+/** Lokasi wisata jalan kaki di sekitar pengguna (dari NusaJalur, API kelompok Salma). */
+export type TourPlace = {
+  id: string;
+  name: string;
+  /** Kategori dari Salma, mis. "taman", "kuliner", "heritage", "sejarah". */
+  category: string;
+  description: string;
+  lat: number;
+  lng: number;
+  /** Jarak dari titik pencarian. */
+  distanceM: number;
+  /** Trek tempat lokasi ini berada; sama dengan `Trail.id`. */
+  trailId: string;
+  trailTitle: string;
+  umkmName: string | null;
+  promo: string | null;
+};
+
+/** Rute wisata jalan kaki yang sudah diukur (dari NusaJalur, API kelompok Salma). */
 export type Trail = {
   id: string;
   name: string;
-  theme: string | null;
-  city: string | null;
-  description: string | null;
-  distanceM: number | null;
-  durationMin: number | null;
-  steps: number | null;
-  caloriesKcal: number | null;
-  priceIdr: number | null;
-  /** Jarak garis lurus dari lokasi pengguna ke trek. Hanya ada bila `near` dikirim. */
-  distanceFromUserM: number | null;
-  curatorName: string | null;
-  /** Titik awal trek, bila penyedia memberikannya. */
-  start: LatLng | null;
+  theme: string;
+  description: string;
+  city: string;
+  distanceM: number;
+  durationMin: number;
+  steps: number;
+  caloriesKcal: number;
+  /** "Mudah", "Sedang", ... */
+  difficulty: string;
 };
 
 export type TrailQuery = {
-  theme?: string;
-  city?: string;
-  maxDurationMin?: number;
-  near?: LatLng;
+  near: LatLng;
+  radiusM: number;
+  minKcal?: number;
+  maxKcal?: number;
 };

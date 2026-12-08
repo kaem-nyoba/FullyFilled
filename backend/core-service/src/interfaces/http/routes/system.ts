@@ -54,14 +54,16 @@ const DOCS = {
     },
     {
       method: "GET",
-      path: "/trails?city=Bandung&lat=-6.9036&lng=107.6265",
+      path: "/trails?lat=-6.9036&lng=107.6265&radiusM=1000&minKcal=100&maxKcal=150",
       auth: "X-API-Key",
-      description: "Trek wisata jalan kaki dari API kelompok Salma. Semua query opsional: theme, city, maxDurationMin, lat, lng",
+      description: "Lokasi wisata jalan kaki di sekitar + rute wisata terukur, dari API kelompok Salma. lat dan lng wajib; radiusM (bawaan 1000), minKcal, maxKcal opsional",
       input: null,
       output: {
-        total: 1,
+        places: [
+          { id: "wp-cilaki-03", name: "Taman Cibeunying", category: "taman", description: "Taman kota teduh dengan pohon-pohon besar dan jalur jalan kaki.", lat: -6.90522, lng: 107.62445, distanceM: 289, trailId: "trail-taman-cilaki", trailTitle: "Museum Geologi & Taman Tematik Cilaki", umkmName: "Gerobak Es Kelapa Cibeunying", promo: "Potongan Rp 2.000 es kelapa muda" },
+        ],
         trails: [
-          { id: "7", name: "Jelajah Braga", distanceM: 2400, durationMin: 35, steps: 3200, caloriesKcal: 140, priceIdr: 25000, distanceFromUserM: 1230, curatorName: "Nama Kurator", start: { lat: -6.9175, lng: 107.6095 } },
+          { id: "trail-taman-cilaki", name: "Museum Geologi & Taman Tematik Cilaki", theme: "alam", description: "Dari fosil dan batuan di Museum Geologi, menyusuri taman-taman rindang sepanjang Jalan Cilaki.", city: "Bandung", distanceM: 1500, durationMin: 40, steps: 2000, caloriesKcal: 100, difficulty: "Mudah" },
         ],
       },
     },
@@ -173,9 +175,9 @@ systemRouter.get("/", (_req, res) => {
       },
       {
         method: "GET",
-        path: "/api/trails?city=Bandung&lat=-6.90&lng=107.62",
+        path: "/api/trails?lat=-6.90&lng=107.62",
         auth: "X-API-Key",
-        description: "Trek wisata jalan kaki terkurasi (lewat API kelompok Salma)",
+        description: "Lokasi wisata jalan kaki di sekitar + rute wisata terukur (lewat API kelompok Salma)",
       },
       { method: "POST", path: "/api/auth/register", auth: "X-API-Key", description: "Daftar akun, dapat token JWT" },
       { method: "POST", path: "/api/auth/login", auth: "X-API-Key", description: "Masuk, dapat token JWT" },
