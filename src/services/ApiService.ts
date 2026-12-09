@@ -258,6 +258,10 @@ export const ApiService = {
     activity: ActivityType;
   }) => request<SavedWalkPlan>('/walk-plans', { method: 'POST', body: input }),
 
+  /** Rencana yang tersimpan di akun, terbaru lebih dulu (maks. 50 dari server). */
+  listWalkPlans: (signal?: AbortSignal) =>
+    request<{ items: SavedWalkPlan[] }>('/walk-plans?limit=50', { signal }),
+
   completeWalkPlan: (id: string) =>
     request<{ walkPlan: SavedWalkPlan; progress: DailyProgress }>(
       `/walk-plans/${encodeURIComponent(id)}/complete`,

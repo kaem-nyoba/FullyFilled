@@ -15,7 +15,7 @@ import {
   type TextInputInstance,
 } from 'react-native';
 
-import { IconTile, NyamSays, SectionTitle, StatRow } from '@/components/blocks';
+import { IconTile, NyamMascot, SectionTitle, StatRow } from '@/components/blocks';
 import { Nyam } from '@/components/nyam';
 import { Screen } from '@/components/screen';
 import { Badge } from '@/components/ui/badge';
@@ -338,11 +338,7 @@ export default function TargetScreen() {
         )}
       </Card>
 
-      <NyamSays
-        message="Konsisten sedikit lebih penting daripada ngebut."
-        mood="workout"
-        title="Kamu bisa!"
-      />
+      <NyamMascot mood="workout" />
 
       {valid && weeks > 0 ? (
         <StatRow
@@ -388,11 +384,7 @@ export default function TargetScreen() {
         title="Pantangan makan"
       />
 
-      <NyamSays
-        message="Tidur cukup bantu kamu tetap semangat."
-        mood="sleeping"
-        title="Istirahat juga penting"
-      />
+      <NyamMascot mood="sleeping" />
       <Button disabled={!valid} label="Simpan target" onPress={save} testID="save-target" />
       {checkBody && !bodyValid ? (
         <Text center color={colors.destructive} variant="caption">

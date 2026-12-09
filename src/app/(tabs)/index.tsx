@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { Bell, Footprints, Heart, Target, Utensils, type LucideIcon } from 'lucide-react-native';
+import { Heart, Route, Target, Utensils, type LucideIcon } from 'lucide-react-native';
 import { useEffect, useRef } from 'react';
 import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import Animated, { Easing, FadeInDown, ReduceMotion } from 'react-native-reanimated';
@@ -10,12 +10,11 @@ import { NyamMark } from '@/components/nyam/nyam-mark';
 import type { NyamPeekHandle } from '@/components/nyam/nyam-peek';
 import { NyamScene } from '@/components/nyam-scene';
 import { StreakCard } from '@/components/streak-card';
-import { IconButton } from '@/components/ui/icon-button';
 import { Text } from '@/components/ui/text';
 import { colors, DOCK_SPACE } from '@/constants/theme';
 import { formatDistance } from '@/data/places';
 import { findRecipeById } from '@/data/recipes';
-import { useProgressToday, type ProgressState } from '@/hooks/use-progress-today';
+import { useWalkPlans, type WalkPlansState } from '@/hooks/use-walk-plans';
 import { useAppState } from '@/state/app-state';
 import type { Favorites, Profile } from '@/state/types';
 import { formatKg, weeksToGoal } from '@/utils/target';
@@ -31,16 +30,15 @@ const ENTER = FadeInDown.duration(280)
   .easing(Easing.bezier(0.23, 1, 0.32, 1))
   .reduceMotion(ReduceMotion.System);
 
-/** Isi satu kartu history. `share` (0–1) menampilkan bar progres. */
+/** Isi satu kartu history. */
 type HistoryEntry = {
   icon: LucideIcon;
   title: string;
   value: string;
   note: string;
-  share?: number;
 };
 
-function HistoryCard({ icon: Icon, title, value, note, share }: HistoryEntry) {
+function HistoryCard({ icon: Icon, title, value, note }: HistoryEntry) {
   return (
     <View style={{ flex: 1, justifyContent: 'space-between' }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -55,11 +53,6 @@ function HistoryCard({ icon: Icon, title, value, note, share }: HistoryEntry) {
         <Text adjustsFontSizeToFit color={colors.primaryForeground} numberOfLines={1} variant="h1">
           {value}
         </Text>
-        {share !== undefined ? (
-          <View style={styles.track}>
-            <View style={[styles.fill, { width: `${Math.min(1, Math.max(0, share)) * 100}%` }]} />
-          </View>
-        ) : null}
         <Text color={WHITE_SOFT} numberOfLines={2} variant="caption">
           {note}
         </Text>
@@ -68,19 +61,22 @@ function HistoryCard({ icon: Icon, title, value, note, share }: HistoryEntry) {
   );
 }
 
-/** Jalan hari ini, dari server (GET /progress/today). */
-function walkEntry(state: ProgressState): HistoryEntry {
-  const base = { icon: Footprints, title: 'Jalan hari ini' };
-  if (state.status === 'loading') return { ...base, value: '–', note: 'Memuat progres hari ini…' };
+/** Pintu ke halaman Rencanamu: ringkasan rencana yang tersimpan di akun (GET /walk-plans). */
+function plansEntry(state: WalkPlansState): HistoryEntry {
+  const base = { icon: Route, title: 'Rencanamu' };
+  if (state.status === 'loading') return { ...base, value: '–', note: 'Memuat rencanamu…' };
   if (state.status === 'unavailable') {
-    return { ...base, value: '–', note: 'Progres belum bisa dimuat. Coba lagi nanti.' };
+    return { ...base, value: 'Lihat rencana', note: 'Ketuk untuk memuat ulang rencanamu.' };
   }
-  const { walkedM, dailyTargetM, burnedKcal, completedWalks } = state.progress;
+  const planned = state.plans.filter((plan) => plan.status === 'planned');
+  if (state.plans.length === 0) {
+    return { ...base, value: 'Belum ada', note: 'Simpan rencana lari dari tab Sekitar.' };
+  }
+  const latest = state.plans[0];
   return {
     ...base,
-    value: formatDistance(walkedM),
-    share: dailyTargetM > 0 ? walkedM / dailyTargetM : 1,
-    note: `dari ${formatDistance(dailyTargetM)} · ${burnedKcal} kkal · ${completedWalks}× selesai`,
+    value: planned.length > 0 ? `${planned.length} rencana` : 'Semua selesai',
+    note: `Terbaru: ${latest.destinationName ?? 'titik pilihanmu'} · ${formatDistance(latest.distanceM)}`,
   };
 }
 
@@ -126,7 +122,7 @@ export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const { user, profile, favorites, chosenMeal } = useAppState();
-  const progress = useProgressToday();
+  const plans = useWalkPlans();
   const name = user?.name ?? 'Teman';
 
   const nyam = useRef<NyamPeekHandle>(null);
@@ -152,11 +148,11 @@ export default function HomeScreen() {
     icon: Utensils,
     title: 'Menu terakhir',
     value: lastMeal?.name ?? 'Belum ada',
-    note: lastMeal ? `${lastMeal.minutes} mnt · ${lastMeal.tagline}` : 'Pilih satu menu di Ide Makan.',
+    note: lastMeal ? `${lastMeal.minutes} menit · Ketuk untuk lihat resep` : 'Pilih satu menu di Ide Makan.',
   };
 
   const history: CarouselItem[] = [
-    toItem('walk', walkEntry(progress), () => router.navigate('/sekitar')),
+    toItem('plans', plansEntry(plans.state), () => router.push('/rencana')),
     toItem('target', targetEntry(profile), () => router.navigate('/target')),
     toItem('last-meal', mealEntry, () =>
       lastMeal
@@ -191,12 +187,6 @@ export default function HomeScreen() {
                 FullyFilled
               </Text>
             </View>
-            <IconButton
-              accessibilityLabel="Notifikasi"
-              icon={Bell}
-              onPress={() => router.push('/notifikasi')}
-              testID="open-notifications"
-            />
           </View>
 
           <Animated.View entering={ENTER} style={{ gap: 12, marginTop: 20 }}>
@@ -242,6 +232,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: 'rgba(255,255,255,0.18)',
   },
-  track: { height: 8, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.25)', overflow: 'hidden' },
-  fill: { height: '100%', borderRadius: 4, backgroundColor: colors.background },
 });

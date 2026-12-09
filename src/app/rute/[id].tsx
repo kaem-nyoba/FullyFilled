@@ -17,7 +17,7 @@ import { ActivityPicker } from '@/components/activity-picker';
 import {
   ListRow,
   NyamHeadline,
-  NyamSays,
+  NyamMascot,
   SectionTitle,
   StatRow,
   type Stat,
@@ -329,11 +329,7 @@ export default function RouteScreen() {
           ))}
         </>
       ) : null}
-      <NyamSays
-        message="Pakai sepatu yang nyaman, dan bawa air minum."
-        mood="walk"
-        title="Siap jalan?"
-      />
+      <NyamMascot mood="walk" />
       <Sheet onClose={() => setSaveResult(null)} testID="save-result" visible={saveResult !== null}>
         {saveResult ? (
           <SaveResultContent
