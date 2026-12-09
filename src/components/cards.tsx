@@ -1,3 +1,4 @@
+import { Image } from 'expo-image';
 import {
   ChevronRight,
   Clock,
@@ -47,23 +48,19 @@ export function MenuCard({ recipe, onPress }: { recipe: Recipe; onPress: () => v
       onPress={onPress}
       style={[
         cardSurface,
-        { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 12, borderRadius: radius.xl },
+        { flexDirection: 'row', alignItems: 'center', gap: 16, padding: 12, borderRadius: radius.xl },
       ]}
       testID={`menu-${recipe.id}`}
     >
-      <View
-        style={{
-          width: 80,
-          height: 86,
-          borderRadius: radius.lg,
-          alignItems: 'center',
-          justifyContent: 'center',
-          backgroundColor: tones[recipe.tone].bg,
-        }}
-      >
-        <Text style={{ fontSize: 40, lineHeight: 50 }}>{recipe.emoji}</Text>
-      </View>
-      <View style={{ flex: 1, gap: 5 }}>
+      {/* Foto 4:3, sudut 8: lebih kecil dari sudut kartu (16) dikurangi padding (12) agar tetap sejajar. */}
+      <Image
+        accessible={false}
+        contentFit="cover"
+        source={recipe.image}
+        style={{ width: 96, height: 72, borderRadius: radius.sm, backgroundColor: tones[recipe.tone].bg }}
+        transition={150}
+      />
+      <View style={{ flex: 1, gap: 4 }}>
         <Text variant="h3">{recipe.name}</Text>
         <Text color={colors.mutedForeground} variant="caption">
           {summary}
@@ -100,7 +97,7 @@ export function PlaceCard({ place, onRoute }: { place: Place; onRoute: () => voi
       >
         <Icon color={tone.fg} size={26} strokeWidth={2.2} />
       </View>
-      <View style={{ flex: 1, gap: 3 }}>
+      <View style={{ flex: 1, gap: 4 }}>
         <Text variant="bodyStrong">{place.name}</Text>
         <Text color={colors.mutedForeground} variant="caption">
           {`${formatDistance(place.distanceMeters)} · jalan ±${buildRoute(place).minutes} mnt`}
@@ -180,7 +177,7 @@ export function TrailCard({
     <View
       style={[
         cardSurface,
-        { gap: 10, padding: 14, borderRadius: radius.xl },
+        { gap: 12, padding: 16, borderRadius: radius.xl },
         selected ? { borderWidth: 2, borderColor: colors.primary } : null,
       ]}
       testID={`trail-${trail.id}`}
@@ -202,7 +199,7 @@ export function TrailCard({
           <Text numberOfLines={2} variant="bodyStrong">
             {trail.name}
           </Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             <Badge label={trail.difficulty} tone={DIFFICULTY_TONES[trail.difficulty] ?? 'muted'} />
             <Badge label={theme.label} tone={theme.tone} />
           </View>
@@ -211,7 +208,7 @@ export function TrailCard({
       <Text color={colors.mutedForeground} numberOfLines={2} variant="caption">
         {trail.description}
       </Text>
-      <View style={{ flexDirection: 'row', gap: 6 }}>
+      <View style={{ flexDirection: 'row', gap: 8 }}>
         <MiniStat icon={RouteIcon} value={formatDistance(trail.distanceM)} />
         <MiniStat icon={Clock} value={`${trail.durationMin} mnt`} />
         <MiniStat icon={Flame} value={`${trail.caloriesKcal} kkal`} />
@@ -245,8 +242,8 @@ export function TourPlaceCard({
   const category = tourCategory(place.category);
 
   return (
-    <View style={[cardSurface, { gap: 10, padding: 16, borderRadius: radius.xl }]} testID="tour-place">
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+    <View style={[cardSurface, { gap: 12, padding: 16, borderRadius: radius.xl }]} testID="tour-place">
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <Badge label={`${category.emoji} ${category.label}`} tone={category.tone} />
         <Badge label={`${formatDistance(place.distanceM)} darimu`} tone="muted" />
         <View style={{ flex: 1 }} />
@@ -260,7 +257,7 @@ export function TourPlaceCard({
           style={{
             flexDirection: 'row',
             alignItems: 'center',
-            gap: 10,
+            gap: 12,
             padding: 12,
             borderRadius: radius.lg,
             backgroundColor: tones.sun.bg,
@@ -285,7 +282,7 @@ export function TourPlaceCard({
         accessibilityLabel={`Lihat trek ${place.trailTitle} di peta`}
         accessibilityRole="button"
         onPress={onShowTrail}
-        style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}
         testID="tour-place-trail"
       >
         <Text color={colors.mutedForeground} style={{ flexShrink: 0 }} variant="caption">

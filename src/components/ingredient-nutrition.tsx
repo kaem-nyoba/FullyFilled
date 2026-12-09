@@ -19,7 +19,7 @@ function MacroTile({ label, grams, tone }: { label: string; grams: number; tone:
       style={{
         flex: 1,
         paddingHorizontal: 12,
-        paddingVertical: 10,
+        paddingVertical: 12,
         borderRadius: radius.md,
         backgroundColor: tones[tone].bg,
       }}
@@ -40,9 +40,9 @@ function Summary({ recipe, state }: { recipe: Recipe; state: NutritionState }) {
 
   if (state.status === 'loading') {
     return (
-      <View style={{ gap: 10 }} testID="nutrition-loading">
+      <View style={{ gap: 12 }} testID="nutrition-loading">
         <Skeleton height={22} width="55%" />
-        <View style={{ flexDirection: 'row', gap: 10 }}>
+        <View style={{ flexDirection: 'row', gap: 12 }}>
           {[0, 1, 2].map((index) => (
             <View key={index} style={{ flex: 1 }}>
               <Skeleton height={62} radius={radius.md} />
@@ -56,7 +56,7 @@ function Summary({ recipe, state }: { recipe: Recipe; state: NutritionState }) {
   if (state.status === 'unavailable') {
     return (
       <View
-        style={{ padding: 14, borderRadius: radius.md, backgroundColor: colors.muted }}
+        style={{ padding: 16, borderRadius: radius.md, backgroundColor: colors.muted }}
         testID="nutrition-unavailable"
       >
         <Text variant="bodyStrong">Data gizi sedang tidak tersedia</Text>
@@ -69,15 +69,15 @@ function Summary({ recipe, state }: { recipe: Recipe; state: NutritionState }) {
 
   const { total } = state;
   return (
-    <View style={{ gap: 10 }} testID="nutrition-summary">
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+    <View style={{ gap: 12 }} testID="nutrition-summary">
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <Flame color={colors.accent} size={16} strokeWidth={2.4} />
         <Text variant="bodyStrong">{`${formatNumber(total.caloriesKcal, 0)} kkal`}</Text>
         <Text color={colors.mutedForeground} variant="caption">
           {`· 1 porsi (${grams} g)`}
         </Text>
       </View>
-      <View style={{ flexDirection: 'row', gap: 10 }}>
+      <View style={{ flexDirection: 'row', gap: 12 }}>
         <MacroTile grams={total.proteinG} label="Protein" tone="primary" />
         <MacroTile grams={total.fatG} label="Lemak" tone="accent" />
         <MacroTile grams={total.carbsG} label="Karbo" tone="sun" />
@@ -101,9 +101,9 @@ function ItemTable({ recipe, state }: { recipe: Recipe; state: NutritionState })
             style={{
               flexDirection: 'row',
               alignItems: 'center',
-              gap: 10,
+              gap: 12,
               paddingHorizontal: 12,
-              paddingVertical: 10,
+              paddingVertical: 12,
               borderTopWidth: index === 0 ? 0 : 1,
               borderTopColor: colors.border,
             }}

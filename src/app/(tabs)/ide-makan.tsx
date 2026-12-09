@@ -40,7 +40,7 @@ function MealSheet({
   const nutrition = useIngredientNutrition(recipe.items);
 
   return (
-    <View style={{ gap: 14 }} testID="menu-detail">
+    <View style={{ gap: 16 }} testID="menu-detail">
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <View style={{ flex: 1, gap: 4 }}>
           <Text accessibilityRole="header" variant="h1">
@@ -119,9 +119,9 @@ export default function MealsScreen() {
             height: 52,
             flexDirection: 'row',
             alignItems: 'center',
-            gap: 10,
+            gap: 12,
             paddingHorizontal: 16,
-            borderRadius: radius.full,
+            borderRadius: radius.md,
           },
         ]}
       >
@@ -129,7 +129,7 @@ export default function MealsScreen() {
         <TextInput
           accessibilityLabel="Cari menu atau bahan"
           onChangeText={setQuery}
-          placeholder="Cari nama menu atau bahan…"
+          placeholder="Cari Nama Menu Atau Bahan…"
           placeholderTextColor={colors.mutedForeground}
           returnKeyType="search"
           style={{
@@ -137,7 +137,7 @@ export default function MealsScreen() {
             minWidth: 0,
             height: '100%',
             padding: 0,
-            fontFamily: fonts.semiBold,
+            fontFamily: fonts.bold,
             fontSize: 15,
             color: colors.foreground,
           }}

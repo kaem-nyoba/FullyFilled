@@ -19,7 +19,9 @@ export type RecipeStep = {
 export type Recipe = {
   id: string;
   name: string;
-  emoji: string;
+  /** Foto asli menu (Wikimedia Commons), dipotong 4:3 dan 720x540. */
+  /** Hasil `require` aset lokal (id modul Metro). */
+  image: number;
   tone: Tone;
   tagline: string;
   minutes: number;
@@ -76,7 +78,7 @@ export const RECIPES: readonly Recipe[] = [
   {
     id: 'nasi-goreng-telur',
     name: 'Nasi goreng telur',
-    emoji: '🍳',
+    image: require('@/assets/images/menu/nasi-goreng-telur.jpg'),
     tone: 'sun',
     tagline: 'Menu sejuta umat yang jadi dalam sekejap.',
     minutes: 15,
@@ -98,7 +100,7 @@ export const RECIPES: readonly Recipe[] = [
   {
     id: 'gado-gado',
     name: 'Gado-gado',
-    emoji: '🥗',
+    image: require('@/assets/images/menu/gado-gado.jpg'),
     tone: 'primary',
     tagline: 'Sayur rebus segar dengan bumbu kacang.',
     minutes: 25,
@@ -121,7 +123,7 @@ export const RECIPES: readonly Recipe[] = [
   {
     id: 'soto-ayam',
     name: 'Soto ayam',
-    emoji: '🍲',
+    image: require('@/assets/images/menu/soto-ayam.jpg'),
     tone: 'sun',
     tagline: 'Kuah kuning hangat yang ringan di perut.',
     minutes: 40,
@@ -137,7 +139,7 @@ export const RECIPES: readonly Recipe[] = [
   {
     id: 'sate-ayam-lontong',
     name: 'Sate ayam + lontong',
-    emoji: '🍢',
+    image: require('@/assets/images/menu/sate-ayam-lontong.jpg'),
     tone: 'accent',
     tagline: 'Dibakar, gurih, dan kaya protein.',
     minutes: 35,
@@ -157,7 +159,7 @@ export const RECIPES: readonly Recipe[] = [
   {
     id: 'ayam-bakar-nasi',
     name: 'Ayam bakar + nasi',
-    emoji: '🍗',
+    image: require('@/assets/images/menu/ayam-bakar-nasi.jpg'),
     tone: 'accent',
     tagline: 'Mengenyangkan dengan lalapan segar.',
     minutes: 45,
@@ -172,7 +174,7 @@ export const RECIPES: readonly Recipe[] = [
   {
     id: 'ikan-kembung-bakar',
     name: 'Ikan kembung bakar',
-    emoji: '🐟',
+    image: require('@/assets/images/menu/ikan-kembung-bakar.jpg'),
     tone: 'sky',
     tagline: 'Ikan laut berlemak baik, dibakar sederhana.',
     minutes: 30,
@@ -187,7 +189,7 @@ export const RECIPES: readonly Recipe[] = [
   {
     id: 'tumis-kangkung',
     name: 'Tumis kangkung',
-    emoji: '🥬',
+    image: require('@/assets/images/menu/tumis-kangkung.jpg'),
     tone: 'primary',
     tagline: 'Renyah, hijau, dan cepat dimasak.',
     minutes: 10,
@@ -208,7 +210,7 @@ export const RECIPES: readonly Recipe[] = [
   {
     id: 'sayur-asem',
     name: 'Sayur asem',
-    emoji: '🍵',
+    image: require('@/assets/images/menu/sayur-asem.jpg'),
     tone: 'sky',
     tagline: 'Kuah segar asam manis yang rendah kalori.',
     minutes: 30,
@@ -228,7 +230,7 @@ export const RECIPES: readonly Recipe[] = [
   {
     id: 'tempe-bacem',
     name: 'Tempe bacem',
-    emoji: '🫘',
+    image: require('@/assets/images/menu/tempe-bacem.jpg'),
     tone: 'sun',
     tagline: 'Manis gurih, protein nabati andalan.',
     minutes: 35,
@@ -247,7 +249,7 @@ export const RECIPES: readonly Recipe[] = [
   {
     id: 'capcay',
     name: 'Capcay',
-    emoji: '🥦',
+    image: require('@/assets/images/menu/capcay.jpg'),
     tone: 'primary',
     tagline: 'Aneka sayur warna-warni dalam satu wajan.',
     minutes: 20,

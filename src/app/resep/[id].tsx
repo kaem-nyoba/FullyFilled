@@ -1,4 +1,4 @@
-import { LinearGradient } from 'expo-linear-gradient';
+import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Heart } from 'lucide-react-native';
 import { View } from 'react-native';
@@ -7,13 +7,12 @@ import Animated, { Easing, FadeInDown, ReduceMotion } from 'react-native-reanima
 import { NyamHeadline, NyamSays, SectionTitle } from '@/components/blocks';
 import { MenuCard } from '@/components/cards';
 import { MenuNutrition } from '@/components/ingredient-nutrition';
-import { Nyam } from '@/components/nyam';
 import { Screen } from '@/components/screen';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { cardSurface } from '@/components/ui/card';
 import { Text } from '@/components/ui/text';
-import { colors, gradients, radius } from '@/constants/theme';
+import { colors, radius } from '@/constants/theme';
 import { findRecipeById, portionGrams, RECIPES } from '@/data/recipes';
 import { useIngredientNutrition } from '@/hooks/use-ingredient-nutrition';
 import { useAppState } from '@/state/app-state';
@@ -78,26 +77,24 @@ export default function RecipeScreen() {
       <Animated.View entering={FadeInDown.duration(300)
         .easing(Easing.bezier(0.23, 1, 0.32, 1))
         .reduceMotion(ReduceMotion.System)}>
-        <LinearGradient
-          colors={gradients.recipe}
-          end={{ x: 1, y: 1 }}
-          start={{ x: 0, y: 0 }}
+        {/* Foto asli selebar kolom, rasio 4:3 (salah satu rasio kontainer Material). */}
+        <Image
+          accessibilityLabel={`Foto ${recipe.name}`}
+          accessibilityRole="image"
+          accessible
+          contentFit="cover"
+          source={recipe.image}
           style={{
-            height: 200,
-            borderRadius: 32,
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            paddingLeft: 24,
-            overflow: 'hidden',
+            width: '100%',
+            aspectRatio: 4 / 3,
+            borderRadius: radius.xl,
+            backgroundColor: colors.muted,
           }}
-        >
-          <Text style={{ fontSize: 80, lineHeight: 100 }}>{recipe.emoji}</Text>
-          <Nyam mood="eating" width={196} />
-        </LinearGradient>
+          transition={200}
+        />
       </Animated.View>
 
-      <View style={{ gap: 6 }}>
+      <View style={{ gap: 8 }}>
         <Text accessibilityRole="header" variant="display">
           {recipe.name}
         </Text>
@@ -116,7 +113,7 @@ export default function RecipeScreen() {
           key={step.title}
           style={[
             cardSurface,
-            { flexDirection: 'row', gap: 12, padding: 14, borderRadius: radius.lg },
+            { flexDirection: 'row', gap: 12, padding: 16, borderRadius: radius.lg },
           ]}
         >
           <View

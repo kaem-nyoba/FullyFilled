@@ -198,10 +198,10 @@ function SportMode({
               flexDirection: 'row',
               alignItems: 'center',
               gap: 8,
-              paddingVertical: 6,
+              paddingVertical: 8,
               paddingLeft: 12,
               paddingRight: 8,
-              borderRadius: radius.full,
+              borderRadius: radius.md,
               backgroundColor: colors.background,
               boxShadow: shadows.floating,
             }}
@@ -237,9 +237,9 @@ function SportMode({
                 alignItems: 'center',
                 gap: 8,
                 paddingVertical: 8,
-                paddingLeft: 14,
+                paddingLeft: 16,
                 paddingRight: 8,
-                borderRadius: radius.full,
+                borderRadius: radius.md,
                 backgroundColor: colors.background,
                 boxShadow: shadows.floating,
               }}
@@ -274,8 +274,8 @@ function SportMode({
       ) : null}
 
       {target ? (
-        <Card style={{ gap: 10 }} testID="target-card">
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <Card style={{ gap: 12 }} testID="target-card">
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <Flag color={colors.accent} size={20} strokeWidth={2.4} />
             <View style={{ flex: 1, gap: 2 }}>
               <Text variant="bodyStrong">Titik akhir sudah dipilih</Text>
@@ -485,7 +485,7 @@ function TourMode({
             alignItems: 'center',
             gap: 8,
             paddingVertical: 8,
-            paddingLeft: 14,
+            paddingLeft: 16,
             paddingRight: 8,
             borderRadius: radius.full,
             backgroundColor: colors.primarySoft,

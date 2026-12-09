@@ -20,7 +20,7 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Glass } from '@/components/ui/glass';
-import { colors } from '@/constants/theme';
+import { colors, radius } from '@/constants/theme';
 
 export type SheetProps = {
   visible: boolean;
@@ -138,7 +138,7 @@ export function Sheet({ visible, onClose, children, testID }: SheetProps) {
           }
           style={[{ marginHorizontal: 8, marginBottom: Math.max(insets.bottom, 8) }, sheetStyle]}
         >
-          <Glass intensity={50} opacity={0.84} radius={36}>
+          <Glass intensity={50} opacity={0.84} radius={radius.xl}>
             <View
               accessibilityHint="Tarik ke bawah untuk menutup"
               accessibilityLabel="Pegangan pop-up"

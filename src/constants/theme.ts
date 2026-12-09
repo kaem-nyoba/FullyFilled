@@ -40,15 +40,22 @@ export const tones: Record<Tone, { bg: string; fg: string }> = {
   muted: { bg: colors.muted, fg: colors.mutedForeground },
 };
 
+/** Satu keluarga bulat dan tebal ala Duolingo: Nunito Black untuk judul, Bold/ExtraBold untuk isi. */
 export const fonts = {
-  brandBold: 'Baloo2_700Bold',
-  brandExtraBold: 'Baloo2_800ExtraBold',
-  semiBold: 'Nunito_600SemiBold',
+  brandBold: 'Nunito_800ExtraBold',
+  brandExtraBold: 'Nunito_900Black',
   bold: 'Nunito_700Bold',
   extraBold: 'Nunito_800ExtraBold',
 } as const;
 
-export const radius = { sm: 12, md: 16, lg: 22, xl: 28, full: 999 } as const;
+/**
+ * Sudut mengikuti grid 4 pt dan sengaja tidak terlalu bulat: kartu 16, permukaan di dalam kartu 12,
+ * tombol dan input 12, elemen kecil 8. `full` hanya untuk badge, chip, dan bentuk bulat.
+ */
+export const radius = { sm: 8, md: 12, lg: 12, xl: 16, full: 999 } as const;
+
+/** Skala spasi 4 pt (Material: grid 8 dp, langkah 4 dp untuk elemen kecil). */
+export const space = { xxs: 2, xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 24, xxxl: 32 } as const;
 
 export const shadows = {
   soft: '0 8px 24px rgba(11, 93, 46, 0.08)',
@@ -82,15 +89,16 @@ export type TextVariant =
 
 export const textStyles: Record<
   TextVariant,
-  { fontFamily: string; fontSize: number; lineHeight: number }
+  { fontFamily: string; fontSize: number; lineHeight: number; letterSpacing?: number }
 > = {
-  display: { fontFamily: fonts.brandExtraBold, fontSize: 30, lineHeight: 36 },
-  h1: { fontFamily: fonts.brandExtraBold, fontSize: 25, lineHeight: 30 },
-  pageTitle: { fontFamily: fonts.brandBold, fontSize: 19, lineHeight: 25 },
+  // Judul besar dirapatkan sedikit; teks kecil dibiarkan atau sedikit dilonggarkan agar tetap terbaca.
+  display: { fontFamily: fonts.brandExtraBold, fontSize: 30, lineHeight: 36, letterSpacing: -0.6 },
+  h1: { fontFamily: fonts.brandExtraBold, fontSize: 25, lineHeight: 30, letterSpacing: -0.3 },
+  pageTitle: { fontFamily: fonts.brandExtraBold, fontSize: 19, lineHeight: 25, letterSpacing: -0.2 },
   h3: { fontFamily: fonts.brandBold, fontSize: 18, lineHeight: 23 },
-  body: { fontFamily: fonts.semiBold, fontSize: 15, lineHeight: 22 },
+  body: { fontFamily: fonts.bold, fontSize: 15, lineHeight: 22 },
   bodyStrong: { fontFamily: fonts.extraBold, fontSize: 15, lineHeight: 20 },
   label: { fontFamily: fonts.extraBold, fontSize: 13, lineHeight: 18 },
-  caption: { fontFamily: fonts.bold, fontSize: 12, lineHeight: 17 },
+  caption: { fontFamily: fonts.bold, fontSize: 12, lineHeight: 17, letterSpacing: 0.1 },
   metric: { fontFamily: fonts.brandExtraBold, fontSize: 23, lineHeight: 28 },
 };

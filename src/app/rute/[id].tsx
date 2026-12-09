@@ -151,7 +151,7 @@ export default function RouteScreen() {
                 flexDirection: 'row',
                 alignItems: 'center',
                 gap: 12,
-                padding: 14,
+                padding: 16,
                 borderRadius: radius.lg,
               },
             ]}
@@ -281,7 +281,7 @@ export default function RouteScreen() {
             </Text>
           </View>
           {/* Kanan: penjelasan singkat. */}
-          <View style={{ flex: 1, gap: 6, justifyContent: 'center' }}>
+          <View style={{ flex: 1, gap: 8, justifyContent: 'center' }}>
             <Text>{TERRAIN_MESSAGES[terrain.level]}</Text>
             <Text color={colors.mutedForeground} variant="caption">
               {`Elevation gain: ${terrain.elevationGainM} m\nElevation loss: ${terrain.elevationLossM} m`}
@@ -365,7 +365,7 @@ function SaveResultContent({
 }) {
   if (result.kind === 'failed') {
     return (
-      <View style={{ gap: 14 }}>
+      <View style={{ gap: 16 }}>
         <NyamHeadline message={result.message} mood="sad" title="Rencana belum tersimpan" width={170} />
         <Button label="Coba lagi" onPress={onRetry} testID="save-retry" />
         <Button label="Tutup" onPress={onClose} variant="white" />
@@ -382,7 +382,7 @@ function SaveResultContent({
   ];
 
   return (
-    <View style={{ gap: 14 }}>
+    <View style={{ gap: 16 }}>
       <NyamHeadline
         celebrateKey={plan.id}
         message={`Rencana ${activityLabel.toLowerCase()} ke ${place} sudah masuk ke akunmu.`}

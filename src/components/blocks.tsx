@@ -133,11 +133,11 @@ export type Stat = {
 
 export function StatRow({ stats }: { stats: readonly Stat[] }) {
   return (
-    <View style={{ flexDirection: 'row', gap: 10 }}>
+    <View style={{ flexDirection: 'row', gap: 12 }}>
       {stats.map((stat) => (
         <View
           key={stat.label}
-          style={[cardSurface, { flex: 1, gap: 5, padding: 12, borderRadius: radius.lg }]}
+          style={[cardSurface, { flex: 1, gap: 4, padding: 12, borderRadius: radius.lg }]}
         >
           <IconTile icon={stat.icon} size={34} tone={stat.tone} />
           <Text adjustsFontSizeToFit numberOfLines={1} variant="metric">
@@ -173,7 +173,7 @@ export function NyamSays({
           {
             flex: 1,
             gap: 2,
-            paddingHorizontal: 14,
+            paddingHorizontal: 16,
             paddingVertical: 12,
             borderRadius: radius.lg,
             borderBottomLeftRadius: 6,

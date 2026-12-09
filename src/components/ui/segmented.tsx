@@ -39,8 +39,8 @@ export function Segmented<T extends string>({
     <View
       accessibilityRole="radiogroup"
       style={{
-        padding: 5,
-        borderRadius: radius.full,
+        padding: 4,
+        borderRadius: radius.md,
         backgroundColor: colors.muted,
         borderWidth: 1,
         borderColor: colors.border,
@@ -58,7 +58,7 @@ export function Segmented<T extends string>({
                 top: 0,
                 bottom: 0,
                 width: item,
-                borderRadius: radius.full,
+                borderRadius: radius.sm,
                 backgroundColor: colors.primary,
                 boxShadow: shadows.glow,
               },
@@ -79,7 +79,7 @@ export function Segmented<T extends string>({
                 style={{
                   height: 44,
                   flexDirection: 'row',
-                  gap: 6,
+                  gap: 8,
                   alignItems: 'center',
                   justifyContent: 'center',
                 }}

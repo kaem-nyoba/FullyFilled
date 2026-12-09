@@ -50,8 +50,8 @@ export function Button({
       style={[
         {
           height: 52,
-          paddingHorizontal: 22,
-          borderRadius: radius.full,
+          paddingHorizontal: 24,
+          borderRadius: radius.md,
           alignItems: 'center',
           justifyContent: 'center',
         },
@@ -64,7 +64,7 @@ export function Button({
       {variant === 'default' ? (
         <LinearGradient
           colors={gradients.primary}
-          style={[StyleSheet.absoluteFill, { borderRadius: radius.full }]}
+          style={[StyleSheet.absoluteFill, { borderRadius: radius.md }]}
         />
       ) : null}
       <Text color={look.text} style={{ fontFamily: fonts.extraBold, fontSize: 15 }}>

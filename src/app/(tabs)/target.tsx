@@ -54,7 +54,7 @@ function ChipGroup({
   onToggle: (value: string) => void;
 }) {
   return (
-    <View style={{ gap: 10 }}>
+    <View style={{ gap: 12 }}>
       <SectionTitle title={title} />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {options.map((option) => (
@@ -92,7 +92,7 @@ function WeightTile({
       style={{
         flex: 1,
         alignItems: 'center',
-        paddingVertical: 10,
+        paddingVertical: 12,
         borderRadius: radius.lg,
         backgroundColor: highlight ? colors.primarySoft : colors.muted,
       }}
@@ -162,7 +162,7 @@ function BodyCard({
 }) {
   const touched = heightText.trim() !== '' || ageText.trim() !== '' || sex !== null;
   return (
-    <Card style={{ gap: 14 }} testID="body-card">
+    <Card style={{ gap: 16 }} testID="body-card">
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <IconTile icon={Ruler} tone="sky" />
         <View style={{ flex: 1, gap: 2 }}>
@@ -173,7 +173,7 @@ function BodyCard({
         </View>
         <Badge label={complete ? 'Terpakai' : 'Opsional'} tone={complete ? 'primary' : 'muted'} />
       </View>
-      <View style={{ flexDirection: 'row', gap: 10 }}>
+      <View style={{ flexDirection: 'row', gap: 12 }}>
         <View style={{ flex: 1 }}>
           <Input
             error={errors.heightCm}
@@ -293,7 +293,7 @@ export default function TargetScreen() {
       title="Target Saya"
     >
       <Card style={{ alignItems: 'center', gap: 12 }}>
-        <View style={{ alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <View style={{ alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <WeightTile
             inputRef={currentRef}
             label="Sekarang"
@@ -415,7 +415,7 @@ export default function TargetScreen() {
 
       <Sheet onClose={() => setSaved(null)} testID="saved-sheet" visible={saved !== null}>
         {saved ? (
-          <View style={{ alignItems: 'center', gap: 10 }}>
+          <View style={{ alignItems: 'center', gap: 12 }}>
             <Nyam celebrateKey={saved.savedAt} mood="cheer" width={236} />
             <Text accessibilityRole="header" center variant="h1">
               Targetmu tersimpan!
@@ -432,7 +432,7 @@ export default function TargetScreen() {
                     ? 'Tersimpan di HP, tapi belum terkirim ke akunmu. Coba simpan lagi nanti.'
                     : ''}
             </Text>
-            <View style={{ alignSelf: 'stretch', gap: 10, marginTop: 6 }}>
+            <View style={{ alignSelf: 'stretch', gap: 12, marginTop: 8 }}>
               <Button
                 label="Lihat ide makan"
                 onPress={() => {

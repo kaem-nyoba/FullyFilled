@@ -28,7 +28,7 @@ export function Chip({ label, selected = false, onPress, testID }: ChipProps) {
           borderRadius: radius.full,
           flexDirection: 'row',
           alignItems: 'center',
-          gap: 6,
+          gap: 8,
         },
         selected ? { backgroundColor: colors.primary, boxShadow: shadows.glow } : cardSurface,
       ]}
