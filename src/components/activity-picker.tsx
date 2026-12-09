@@ -6,10 +6,17 @@ import { Text } from '@/components/ui/text';
 import { colors, radius, shadows } from '@/constants/theme';
 import type { ActivityEstimate, ActivityType } from '@/services/ApiService';
 
-const ICONS: Record<ActivityType, LucideIcon> = {
+export const ACTIVITY_ICONS: Record<ActivityType, LucideIcon> = {
   walk: Footprints,
   jog: Wind,
   run: Zap,
+};
+
+/** Nama aktivitas, sama dengan label dari server di layar rute. */
+export const ACTIVITY_LABELS: Record<ActivityType, string> = {
+  walk: 'Jalan santai',
+  jog: 'Lari pelan',
+  run: 'Lari sedang',
 };
 
 /** 7.5 → "7:30/km". */
@@ -37,7 +44,7 @@ export function ActivityPicker({
     <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', gap: 8 }}>
       {activities.map((item) => {
         const on = item.activity === value;
-        const Icon = ICONS[item.activity];
+        const Icon = ACTIVITY_ICONS[item.activity];
         const strong = on ? colors.primaryForeground : colors.foreground;
         const soft = on ? colors.primaryForeground : colors.mutedForeground;
         return (

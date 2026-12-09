@@ -2,7 +2,7 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { NyamHeadline, NyamSays, SectionTitle } from '@/components/blocks';
+import { NyamHeadline, NyamMascot, SectionTitle } from '@/components/blocks';
 import { MenuCard, PlaceCard } from '@/components/cards';
 import { Screen } from '@/components/screen';
 import { Button } from '@/components/ui/button';
@@ -41,11 +41,7 @@ export default function FavoritesScreen() {
         </>
       ) : (
         <>
-          <NyamSays
-            message="Menu dan tempat yang kamu simpan."
-            mood="love"
-            title="Ini kesukaanmu"
-          />
+          <NyamMascot mood="love" />
           <View style={{ flexDirection: 'row', gap: 8 }}>
             {VIEWS.map((option) => (
               <Chip

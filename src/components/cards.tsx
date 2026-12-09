@@ -65,9 +65,6 @@ export function MenuCard({ recipe, onPress }: { recipe: Recipe; onPress: () => v
         <Text color={colors.mutedForeground} variant="caption">
           {summary}
         </Text>
-        <Text color={colors.mutedForeground} numberOfLines={1} variant="caption">
-          {recipe.tagline}
-        </Text>
       </View>
     </PressableScale>
   );

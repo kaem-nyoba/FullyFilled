@@ -32,7 +32,7 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
         </Stack.Protected>
         <Stack.Protected guard={!!user} redirectTo="/kenalan">
           <Stack.Screen name="(tabs)" />
-          <Stack.Screen name="notifikasi" />
+          <Stack.Screen name="rencana" />
           <Stack.Screen name="favorit" />
           <Stack.Screen name="resep/[id]" />
           <Stack.Screen name="rute/[id]" />

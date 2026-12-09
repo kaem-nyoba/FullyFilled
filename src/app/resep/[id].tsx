@@ -4,8 +4,7 @@ import { Heart } from 'lucide-react-native';
 import { View } from 'react-native';
 import Animated, { Easing, FadeInDown, ReduceMotion } from 'react-native-reanimated';
 
-import { NyamHeadline, NyamSays, SectionTitle } from '@/components/blocks';
-import { MenuCard } from '@/components/cards';
+import { NyamHeadline, NyamMascot, SectionTitle } from '@/components/blocks';
 import { MenuNutrition } from '@/components/ingredient-nutrition';
 import { Screen } from '@/components/screen';
 import { Badge } from '@/components/ui/badge';
@@ -13,14 +12,14 @@ import { Button } from '@/components/ui/button';
 import { cardSurface } from '@/components/ui/card';
 import { Text } from '@/components/ui/text';
 import { colors, radius } from '@/constants/theme';
-import { findRecipeById, portionGrams, RECIPES } from '@/data/recipes';
+import { findRecipeById, portionGrams } from '@/data/recipes';
 import { useIngredientNutrition } from '@/hooks/use-ingredient-nutrition';
 import { useAppState } from '@/state/app-state';
 
 export default function RecipeScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { profile, favorites, toggleFavorite, chooseMeal } = useAppState();
+  const { favorites, toggleFavorite, chooseMeal } = useAppState();
   const recipe = findRecipeById(id);
   // Hook harus dipanggil sebelum `return` mana pun; resep tidak dikenal → daftar bahan kosong.
   const nutrition = useIngredientNutrition(recipe?.items ?? []);
@@ -38,18 +37,6 @@ export default function RecipeScreen() {
   }
 
   const saved = favorites.meals.includes(recipe.id);
-  // Menu lain yang paling banyak berbagi bahan dan tidak kena pantangan.
-  const similar = RECIPES.filter(
-    (other) =>
-      other.id !== recipe.id &&
-      !other.contains.some((item) => profile?.restrictions.includes(item)),
-  )
-    .map((other) => ({
-      other,
-      shared: other.items.filter((item) => recipe.items.some((own) => own.name === item.name))
-        .length,
-    }))
-    .sort((a, b) => b.shared - a.shared)[0]?.other;
 
   return (
     <Screen
@@ -94,12 +81,9 @@ export default function RecipeScreen() {
         />
       </Animated.View>
 
-      <View style={{ gap: 8 }}>
-        <Text accessibilityRole="header" variant="display">
-          {recipe.name}
-        </Text>
-        <Text color={colors.mutedForeground}>{recipe.tagline}</Text>
-      </View>
+      <Text accessibilityRole="header" variant="display">
+        {recipe.name}
+      </Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         <Badge label={`${recipe.minutes} menit`} tone="sky" />
         <Badge label={`1 porsi · ${portionGrams(recipe)} g`} />
@@ -139,21 +123,7 @@ export default function RecipeScreen() {
         </View>
       ))}
 
-      <NyamSays
-        message="Sesuaikan bumbunya dengan seleramu."
-        mood="happy"
-        title="Selamat masak!"
-      />
-
-      {similar ? (
-        <>
-          <SectionTitle title="Mirip dengan ini" />
-          <MenuCard
-            onPress={() => router.push({ pathname: '/resep/[id]', params: { id: similar.id } })}
-            recipe={similar}
-          />
-        </>
-      ) : null}
+      <NyamMascot mood="happy" />
     </Screen>
   );
 }

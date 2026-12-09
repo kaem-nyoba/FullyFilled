@@ -152,39 +152,15 @@ export function StatRow({ stats }: { stats: readonly Stat[] }) {
   );
 }
 
-/** Nyam dengan balon ucapan. */
-export function NyamSays({
-  mood,
-  title,
-  message,
-  width = 140,
-}: {
-  mood: NyamMood;
-  title: string;
-  message: string;
-  width?: number;
-}) {
+/** Nyam saja, besar dan di tengah halaman, tanpa balon ucapan. Hiasan, jadi disembunyikan dari pembaca layar. */
+export function NyamMascot({ mood, width = 220 }: { mood: NyamMood; width?: number }) {
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+    <View
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={{ alignItems: 'center' }}
+    >
       <Nyam mood={mood} width={width} />
-      <View
-        style={[
-          cardSurface,
-          {
-            flex: 1,
-            gap: 2,
-            paddingHorizontal: 16,
-            paddingVertical: 12,
-            borderRadius: radius.lg,
-            borderBottomLeftRadius: 6,
-          },
-        ]}
-      >
-        <Text variant="h3">{title}</Text>
-        <Text color={colors.mutedForeground} variant="caption">
-          {message}
-        </Text>
-      </View>
     </View>
   );
 }

@@ -1,9 +1,9 @@
 import { useRouter } from 'expo-router';
-import { Search, Sparkles, X } from 'lucide-react-native';
+import { Search, X } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import { TextInput, View } from 'react-native';
 
-import { NyamHeadline, NyamSays, SectionTitle } from '@/components/blocks';
+import { NyamHeadline, NyamMascot, SectionTitle } from '@/components/blocks';
 import { MenuCard } from '@/components/cards';
 import { MenuNutrition } from '@/components/ingredient-nutrition';
 import { Screen } from '@/components/screen';
@@ -17,7 +17,6 @@ import { colors, fonts, radius } from '@/constants/theme';
 import type { Recipe } from '@/data/recipes';
 import { useIngredientNutrition } from '@/hooks/use-ingredient-nutrition';
 import { useAppState } from '@/state/app-state';
-import { notify } from '@/utils/dialog';
 import {
   matchesMeal,
   MEAL_FILTERS,
@@ -30,38 +29,30 @@ function MealSheet({
   recipe,
   onClose,
   onOpenRecipe,
-  onChoose,
 }: {
   recipe: Recipe;
   onClose: () => void;
   onOpenRecipe: () => void;
-  onChoose: () => void;
 }) {
   const nutrition = useIngredientNutrition(recipe.items);
 
   return (
     <View style={{ gap: 16 }} testID="menu-detail">
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <View style={{ flex: 1, gap: 4 }}>
-          <Text accessibilityRole="header" variant="h1">
-            {recipe.name}
-          </Text>
-          <Text color={colors.mutedForeground} variant="caption">
-            {recipe.tagline}
-          </Text>
-        </View>
+        <Text accessibilityRole="header" style={{ flex: 1 }} variant="h1">
+          {recipe.name}
+        </Text>
         <IconButton accessibilityLabel="Tutup" icon={X} onPress={onClose} testID="close-sheet" />
       </View>
       <MenuNutrition recipe={recipe} state={nutrition} />
       <Button label="Lihat resep lengkap" onPress={onOpenRecipe} testID="open-recipe" />
-      <Button label="Pilih menu ini" onPress={onChoose} testID="choose-menu" variant="white" />
     </View>
   );
 }
 
 export default function MealsScreen() {
   const router = useRouter();
-  const { profile, chooseMeal } = useAppState();
+  const { profile } = useAppState();
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<MealFilter>('Semua');
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -92,25 +83,8 @@ export default function MealsScreen() {
   );
 
   return (
-    <Screen
-      dock
-      right={{
-        icon: Sparkles,
-        label: 'Tentang ide makan',
-        onPress: () =>
-          notify(
-            'Cara Nyam memilih',
-            'Semua menu di katalog ditampilkan, kecuali yang kena pantanganmu. Gizinya dihitung dari data USDA saat menu dibuka.',
-          ),
-      }}
-      testID="meals"
-      title="Ide Makan"
-    >
-      <NyamSays
-        message="Ketuk menu untuk lihat gizinya per porsi."
-        mood="cooking"
-        title="Masak apa kita?"
-      />
+    <Screen dock testID="meals" title="Ide Makan">
+      <NyamMascot mood="cooking" />
 
       <View
         style={[
@@ -175,11 +149,7 @@ export default function MealsScreen() {
         <>
           <SectionTitle action={`${meals.length} menu`} title="Semua menu" />
           {meals.map(card)}
-          <NyamSays
-            message="Tambah sayur dulu, porsi nasi menyesuaikan."
-            mood="eating"
-            title="Tips Nyam"
-          />
+          <NyamMascot mood="eating" />
           <Button label="Lihat favoritku" onPress={() => router.push('/favorit')} variant="soft" />
         </>
       )}
@@ -187,10 +157,6 @@ export default function MealsScreen() {
       <Sheet onClose={() => setSelectedId(null)} visible={selected !== null}>
         {selected ? (
           <MealSheet
-            onChoose={() => {
-              chooseMeal(selected.id);
-              setSelectedId(null);
-            }}
             onClose={() => setSelectedId(null)}
             onOpenRecipe={() => {
               setSelectedId(null);

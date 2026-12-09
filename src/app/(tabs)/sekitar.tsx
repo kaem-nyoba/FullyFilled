@@ -3,7 +3,7 @@ import { Activity, Flag, Landmark, LocateFixed, X } from 'lucide-react-native';
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
-import { NyamHeadline, NyamSays, SectionTitle } from '@/components/blocks';
+import { NyamHeadline, NyamMascot, SectionTitle } from '@/components/blocks';
 import { TourPlaceCard, TrailCard, tourCategory } from '@/components/cards';
 import { OsmMap, type MapMarker, type MapPoint } from '@/components/osm-map';
 import { Screen } from '@/components/screen';
@@ -292,11 +292,7 @@ function SportMode({
           <Button label="Hapus titik akhir" onPress={onClear} testID="clear-target" variant="white" />
         </Card>
       ) : (
-        <NyamSays
-          message="Ketuk peta untuk menaruh titik akhir. Mau mulai dari tempat lain? Pakai tombol di pojok peta."
-          mood="workout"
-          title="Mau olahraga ke mana?"
-        />
+        <NyamMascot mood="workout" />
       )}
     </>
   );
