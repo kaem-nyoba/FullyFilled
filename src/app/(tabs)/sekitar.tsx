@@ -20,6 +20,7 @@ import { distanceBetweenM, formatDistance, USER_LOCATION } from '@/data/places';
 import { useStartLocation } from '@/hooks/use-start-location';
 import { useTrails } from '@/hooks/use-trails';
 import type { TourPlace } from '@/services/ApiService';
+import { ageLabel } from '@/services/cache';
 import { CUSTOM_DESTINATION_ID } from '@/services/route-service';
 import { useAppState } from '@/state/app-state';
 import type { StartChoice } from '@/state/types';
@@ -441,6 +442,23 @@ function TourMode({
   return (
     <>
       <SectionTitle action={`${places.length} tempat · ${radiusKm} km`} title="Wisata jalan kaki" />
+      {data.cachedAt !== undefined ? (
+        <View
+          accessibilityRole="alert"
+          style={{ padding: 12, borderRadius: radius.md, backgroundColor: colors.muted, gap: 8 }}
+          testID="tour-cached"
+        >
+          <Text color={colors.mutedForeground} variant="caption">
+            {`Server wisata sedang tidak bisa dihubungi. Ini data tersimpan (${ageLabel(data.cachedAt)}), mungkin sudah berubah.`}
+          </Text>
+          <Button
+            label="Muat ulang"
+            onPress={() => setReloadKey((key) => key + 1)}
+            testID="tour-refresh"
+            variant="soft"
+          />
+        </View>
+      ) : null}
       {radiusChips}
       <ScrollView
         contentContainerStyle={{ gap: 8, paddingVertical: 2 }}

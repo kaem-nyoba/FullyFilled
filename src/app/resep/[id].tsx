@@ -1,6 +1,7 @@
 import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Heart } from 'lucide-react-native';
+import { useState } from 'react';
 import { View } from 'react-native';
 import Animated, { Easing, FadeInDown, ReduceMotion } from 'react-native-reanimated';
 
@@ -22,7 +23,8 @@ export default function RecipeScreen() {
   const { favorites, toggleFavorite, chooseMeal } = useAppState();
   const recipe = findRecipeById(id);
   // Hook harus dipanggil sebelum `return` mana pun; resep tidak dikenal → daftar bahan kosong.
-  const nutrition = useIngredientNutrition(recipe?.items ?? []);
+  const [reloadKey, setReloadKey] = useState(0);
+  const nutrition = useIngredientNutrition(recipe?.items ?? [], reloadKey);
 
   if (!recipe) {
     return (
@@ -89,7 +91,7 @@ export default function RecipeScreen() {
         <Badge label={`1 porsi · ${portionGrams(recipe)} g`} />
       </View>
 
-      <MenuNutrition recipe={recipe} state={nutrition} />
+      <MenuNutrition onRetry={() => setReloadKey((key) => key + 1)} recipe={recipe} state={nutrition} />
 
       <SectionTitle action={`${recipe.steps.length} langkah`} title="Cara masak" />
       {recipe.steps.map((step, index) => (

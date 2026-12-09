@@ -34,7 +34,8 @@ function MealSheet({
   onClose: () => void;
   onOpenRecipe: () => void;
 }) {
-  const nutrition = useIngredientNutrition(recipe.items);
+  const [reloadKey, setReloadKey] = useState(0);
+  const nutrition = useIngredientNutrition(recipe.items, reloadKey);
 
   return (
     <View style={{ gap: 16 }} testID="menu-detail">
@@ -44,7 +45,7 @@ function MealSheet({
         </Text>
         <IconButton accessibilityLabel="Tutup" icon={X} onPress={onClose} testID="close-sheet" />
       </View>
-      <MenuNutrition recipe={recipe} state={nutrition} />
+      <MenuNutrition onRetry={() => setReloadKey((key) => key + 1)} recipe={recipe} state={nutrition} />
       <Button label="Lihat resep lengkap" onPress={onOpenRecipe} testID="open-recipe" />
     </View>
   );

@@ -2,6 +2,7 @@ import { Flame } from 'lucide-react-native';
 import { View } from 'react-native';
 
 import { Skeleton } from '@/components/skeleton';
+import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { colors, radius, tones, type Tone } from '@/constants/theme';
 import { portionGrams, type Recipe } from '@/data/recipes';
@@ -35,7 +36,15 @@ function MacroTile({ label, grams, tone }: { label: string; grams: number; tone:
 }
 
 /** Ringkasan gizi satu porsi: total kalori + protein, lemak, karbo. */
-function Summary({ recipe, state }: { recipe: Recipe; state: NutritionState }) {
+function Summary({
+  recipe,
+  state,
+  onRetry,
+}: {
+  recipe: Recipe;
+  state: NutritionState;
+  onRetry?: () => void;
+}) {
   const grams = portionGrams(recipe);
 
   if (state.status === 'loading') {
@@ -61,8 +70,13 @@ function Summary({ recipe, state }: { recipe: Recipe; state: NutritionState }) {
       >
         <Text variant="bodyStrong">Data gizi sedang tidak tersedia</Text>
         <Text color={colors.mutedForeground} variant="caption">
-          {`1 porsi (${grams} g). Coba buka lagi nanti saat koneksi lancar.`}
+          {`1 porsi (${grams} g). Cek koneksimu, lalu coba lagi.`}
         </Text>
+        {onRetry ? (
+          <View style={{ marginTop: 12 }}>
+            <Button label="Coba lagi" onPress={onRetry} testID="nutrition-retry" variant="soft" />
+          </View>
+        ) : null}
       </View>
     );
   }
@@ -131,11 +145,19 @@ function ItemTable({ recipe, state }: { recipe: Recipe; state: NutritionState })
 }
 
 /** Gizi menu dari USDA (lewat API Intakely kelompok Dani), dihitung dari gram tiap bahan. */
-export function MenuNutrition({ recipe, state }: { recipe: Recipe; state: NutritionState }) {
+export function MenuNutrition({
+  recipe,
+  state,
+  onRetry,
+}: {
+  recipe: Recipe;
+  state: NutritionState;
+  onRetry?: () => void;
+}) {
   const missing = state.status === 'ready' && state.items.some((row) => row.food === null);
   return (
     <View style={{ gap: 12 }} testID="menu-nutrition">
-      <Summary recipe={recipe} state={state} />
+      <Summary onRetry={onRetry} recipe={recipe} state={state} />
       <Text variant="h3">Bahan</Text>
       <ItemTable recipe={recipe} state={state} />
       {missing ? (
