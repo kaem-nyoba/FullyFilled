@@ -1,59 +1,148 @@
-import { Leaf } from 'lucide-react-native';
+import { Flame } from 'lucide-react-native';
 import { View } from 'react-native';
 
-import { ListRow, SectionTitle } from '@/components/blocks';
 import { Skeleton } from '@/components/skeleton';
 import { Text } from '@/components/ui/text';
-import { colors } from '@/constants/theme';
+import { colors, radius, tones, type Tone } from '@/constants/theme';
+import { portionGrams, type Recipe } from '@/data/recipes';
 import type { NutritionState } from '@/hooks/use-ingredient-nutrition';
 
-/** 20.3 → "20,3"; null → "–". */
-function formatNumber(value: number | null, digits = 1): string {
-  if (value === null) return '–';
+/** 7.46 → "7,5"; 192 → "192". */
+function formatNumber(value: number, digits = 1): string {
   const rounded = Math.round(value * 10 ** digits) / 10 ** digits;
   return String(rounded).replace('.', ',');
 }
 
-/** Bagian "Gizi bahan dari USDA" di layar resep. */
-export function IngredientNutritionSection({ state }: { state: NutritionState }) {
+function MacroTile({ label, grams, tone }: { label: string; grams: number; tone: Tone }) {
   return (
-    <View style={{ gap: 10 }} testID="usda-nutrition">
-      <SectionTitle action="per 100 g" title="Gizi bahan (USDA)" />
+    <View
+      style={{
+        flex: 1,
+        paddingHorizontal: 12,
+        paddingVertical: 10,
+        borderRadius: radius.md,
+        backgroundColor: tones[tone].bg,
+      }}
+    >
+      <Text color={tones[tone].fg} variant="metric">
+        {`${formatNumber(grams)} g`}
+      </Text>
+      <Text color={tones[tone].fg} variant="caption">
+        {label}
+      </Text>
+    </View>
+  );
+}
 
-      {state.status === 'loading' ? (
-        <>
-          <Text color={colors.mutedForeground} variant="caption">
-            Mengambil data gizi dari USDA…
-          </Text>
-          <Skeleton height={56} radius={18} width="100%" />
-        </>
-      ) : null}
+/** Ringkasan gizi satu porsi: total kalori + protein, lemak, karbo. */
+function Summary({ recipe, state }: { recipe: Recipe; state: NutritionState }) {
+  const grams = portionGrams(recipe);
 
-      {state.status === 'unavailable' ? (
-        <Text color={colors.mutedForeground} testID="usda-unavailable" variant="caption">
-          Data gizi USDA sedang tidak tersedia. Angka gizi di atas masih perkiraan.
-        </Text>
-      ) : null}
+  if (state.status === 'loading') {
+    return (
+      <View style={{ gap: 10 }} testID="nutrition-loading">
+        <Skeleton height={22} width="55%" />
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          {[0, 1, 2].map((index) => (
+            <View key={index} style={{ flex: 1 }}>
+              <Skeleton height={62} radius={radius.md} />
+            </View>
+          ))}
+        </View>
+      </View>
+    );
+  }
 
-      {state.status === 'ready' && state.items.length === 0 ? (
+  if (state.status === 'unavailable') {
+    return (
+      <View
+        style={{ padding: 14, borderRadius: radius.md, backgroundColor: colors.muted }}
+        testID="nutrition-unavailable"
+      >
+        <Text variant="bodyStrong">Data gizi sedang tidak tersedia</Text>
         <Text color={colors.mutedForeground} variant="caption">
-          Bahan resep ini belum ada di data USDA.
+          {`1 porsi (${grams} g). Coba buka lagi nanti saat koneksi lancar.`}
+        </Text>
+      </View>
+    );
+  }
+
+  const { total } = state;
+  return (
+    <View style={{ gap: 10 }} testID="nutrition-summary">
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+        <Flame color={colors.accent} size={16} strokeWidth={2.4} />
+        <Text variant="bodyStrong">{`${formatNumber(total.caloriesKcal, 0)} kkal`}</Text>
+        <Text color={colors.mutedForeground} variant="caption">
+          {`· 1 porsi (${grams} g)`}
+        </Text>
+      </View>
+      <View style={{ flexDirection: 'row', gap: 10 }}>
+        <MacroTile grams={total.proteinG} label="Protein" tone="primary" />
+        <MacroTile grams={total.fatG} label="Lemak" tone="accent" />
+        <MacroTile grams={total.carbsG} label="Karbo" tone="sun" />
+      </View>
+    </View>
+  );
+}
+
+/** Tabel bahan: gram dan kalori tiap bahan. Bahan selalu tampil, walau gizinya gagal dimuat. */
+function ItemTable({ recipe, state }: { recipe: Recipe; state: NutritionState }) {
+  return (
+    <View
+      style={{ borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, overflow: 'hidden' }}
+      testID="nutrition-table"
+    >
+      {recipe.items.map((item, index) => {
+        const row = state.status === 'ready' ? state.items[index] : undefined;
+        return (
+          <View
+            key={`${item.name}-${index}`}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 10,
+              paddingHorizontal: 12,
+              paddingVertical: 10,
+              borderTopWidth: index === 0 ? 0 : 1,
+              borderTopColor: colors.border,
+            }}
+          >
+            <Text style={{ flex: 1 }} variant="bodyStrong">
+              {item.name}
+            </Text>
+            <Text color={colors.mutedForeground} variant="caption">
+              {`${item.grams} g`}
+            </Text>
+            <View style={{ width: 72, alignItems: 'flex-end' }}>
+              {state.status === 'loading' ? (
+                <Skeleton height={14} width={48} />
+              ) : (
+                <Text color={row?.food ? colors.foreground : colors.mutedForeground} variant="label">
+                  {row?.food ? `${formatNumber(row.food.nutrients.caloriesKcal)} kkal` : '–'}
+                </Text>
+              )}
+            </View>
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
+/** Gizi menu dari USDA (lewat API Intakely kelompok Dani), dihitung dari gram tiap bahan. */
+export function MenuNutrition({ recipe, state }: { recipe: Recipe; state: NutritionState }) {
+  const missing = state.status === 'ready' && state.items.some((row) => row.food === null);
+  return (
+    <View style={{ gap: 12 }} testID="menu-nutrition">
+      <Summary recipe={recipe} state={state} />
+      <Text variant="h3">Bahan</Text>
+      <ItemTable recipe={recipe} state={state} />
+      {missing ? (
+        <Text color={colors.mutedForeground} variant="caption">
+          Bahan bertanda “–” tidak ditemukan di USDA dan tidak ikut dijumlah.
         </Text>
       ) : null}
-
-      {state.status === 'ready'
-        ? state.items.map((item) => (
-            <ListRow
-              icon={Leaf}
-              key={item.ingredient}
-              subtitle={`${item.usdaName}\nProtein ${formatNumber(item.per100g.proteinG)} g · Lemak ${formatNumber(item.per100g.fatG)} g · Karbo ${formatNumber(item.per100g.carbsG)} g`}
-              title={item.ingredient}
-              tone="primary"
-              trailing={`${formatNumber(item.per100g.caloriesKcal, 0)} kkal`}
-            />
-          ))
-        : null}
-
       <Text color={colors.mutedForeground} variant="caption">
         Sumber: USDA FoodData Central, lewat API Intakely (kelompok Dani).
       </Text>

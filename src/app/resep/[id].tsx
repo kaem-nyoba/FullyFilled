@@ -5,8 +5,8 @@ import { View } from 'react-native';
 import Animated, { Easing, FadeInDown, ReduceMotion } from 'react-native-reanimated';
 
 import { NyamHeadline, NyamSays, SectionTitle } from '@/components/blocks';
-import { Ingredients, Macros, MenuCard } from '@/components/cards';
-import { IngredientNutritionSection } from '@/components/ingredient-nutrition';
+import { MenuCard } from '@/components/cards';
+import { MenuNutrition } from '@/components/ingredient-nutrition';
 import { Nyam } from '@/components/nyam';
 import { Screen } from '@/components/screen';
 import { Badge } from '@/components/ui/badge';
@@ -14,10 +14,9 @@ import { Button } from '@/components/ui/button';
 import { cardSurface } from '@/components/ui/card';
 import { Text } from '@/components/ui/text';
 import { colors, gradients, radius } from '@/constants/theme';
-import { findRecipeById, RECIPES } from '@/data/recipes';
+import { findRecipeById, portionGrams, RECIPES } from '@/data/recipes';
 import { useIngredientNutrition } from '@/hooks/use-ingredient-nutrition';
 import { useAppState } from '@/state/app-state';
-import { describeMeal } from '@/utils/recommend';
 
 export default function RecipeScreen() {
   const router = useRouter();
@@ -25,7 +24,7 @@ export default function RecipeScreen() {
   const { profile, favorites, toggleFavorite, chooseMeal } = useAppState();
   const recipe = findRecipeById(id);
   // Hook harus dipanggil sebelum `return` mana pun; resep tidak dikenal → daftar bahan kosong.
-  const nutrition = useIngredientNutrition(recipe?.items.map((item) => item.name) ?? []);
+  const nutrition = useIngredientNutrition(recipe?.items ?? []);
 
   if (!recipe) {
     return (
@@ -39,8 +38,6 @@ export default function RecipeScreen() {
     );
   }
 
-  const owned: string[] = [];
-  const meal = describeMeal(recipe, owned);
   const saved = favorites.meals.includes(recipe.id);
   // Menu lain yang paling banyak berbagi bahan dan tidak kena pantangan.
   const similar = RECIPES.filter(
@@ -107,15 +104,11 @@ export default function RecipeScreen() {
         <Text color={colors.mutedForeground}>{recipe.tagline}</Text>
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        <Badge label={`${recipe.kcal} kkal`} tone="sun" />
         <Badge label={`${recipe.minutes} menit`} tone="sky" />
-        <Badge label={`1 porsi · ${recipe.grams} g`} />
+        <Badge label={`1 porsi · ${portionGrams(recipe)} g`} />
       </View>
 
-      <Macros meal={meal} />
-      <SectionTitle action={`${meal.ownedCount} dari ${meal.total} ada`} title="Bahan" />
-      <Ingredients meal={meal} />
-      <IngredientNutritionSection state={nutrition} />
+      <MenuNutrition recipe={recipe} state={nutrition} />
 
       <SectionTitle action={`${recipe.steps.length} langkah`} title="Cara masak" />
       {recipe.steps.map((step, index) => (
@@ -154,16 +147,13 @@ export default function RecipeScreen() {
         mood="happy"
         title="Selamat masak!"
       />
-      <Text color={colors.mutedForeground} variant="caption">
-        Angka gizi per porsi adalah perkiraan ilustratif. Gizi per bahan diambil dari USDA.
-      </Text>
 
       {similar ? (
         <>
           <SectionTitle title="Mirip dengan ini" />
           <MenuCard
-            meal={describeMeal(similar, owned)}
             onPress={() => router.push({ pathname: '/resep/[id]', params: { id: similar.id } })}
+            recipe={similar}
           />
         </>
       ) : null}

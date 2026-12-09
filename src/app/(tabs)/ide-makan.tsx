@@ -1,10 +1,11 @@
 import { useRouter } from 'expo-router';
-import { Flame, Search, Sparkles, X } from 'lucide-react-native';
+import { Search, Sparkles, X } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import { TextInput, View } from 'react-native';
 
 import { NyamHeadline, NyamSays, SectionTitle } from '@/components/blocks';
-import { Ingredients, Macros, MenuCard } from '@/components/cards';
+import { MenuCard } from '@/components/cards';
+import { MenuNutrition } from '@/components/ingredient-nutrition';
 import { Screen } from '@/components/screen';
 import { Button } from '@/components/ui/button';
 import { cardSurface } from '@/components/ui/card';
@@ -13,6 +14,8 @@ import { IconButton } from '@/components/ui/icon-button';
 import { Sheet } from '@/components/ui/sheet';
 import { Text } from '@/components/ui/text';
 import { colors, fonts, radius } from '@/constants/theme';
+import type { Recipe } from '@/data/recipes';
+import { useIngredientNutrition } from '@/hooks/use-ingredient-nutrition';
 import { useAppState } from '@/state/app-state';
 import { notify } from '@/utils/dialog';
 import {
@@ -20,22 +23,21 @@ import {
   MEAL_FILTERS,
   recommendMeals,
   type MealFilter,
-  type Recommendation,
 } from '@/utils/recommend';
-import { formatKg } from '@/utils/target';
 
+/** Pop up menu: gizi per porsi dihitung dari API gizi kelompok Dani saat menu dibuka. */
 function MealSheet({
-  meal,
+  recipe,
   onClose,
   onOpenRecipe,
   onChoose,
 }: {
-  meal: Recommendation;
+  recipe: Recipe;
   onClose: () => void;
   onOpenRecipe: () => void;
   onChoose: () => void;
 }) {
-  const { recipe } = meal;
+  const nutrition = useIngredientNutrition(recipe.items);
 
   return (
     <View style={{ gap: 14 }} testID="menu-detail">
@@ -44,18 +46,13 @@ function MealSheet({
           <Text accessibilityRole="header" variant="h1">
             {recipe.name}
           </Text>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <Flame color={colors.accent} size={15} strokeWidth={2.4} />
-            <Text color={colors.mutedForeground} variant="caption">
-              {`${recipe.kcal} kkal · 1 porsi (${recipe.grams} g)`}
-            </Text>
-          </View>
+          <Text color={colors.mutedForeground} variant="caption">
+            {recipe.tagline}
+          </Text>
         </View>
         <IconButton accessibilityLabel="Tutup" icon={X} onPress={onClose} testID="close-sheet" />
       </View>
-      <Macros meal={meal} />
-      <Text variant="h3">Bahan</Text>
-      <Ingredients meal={meal} />
+      <MenuNutrition recipe={recipe} state={nutrition} />
       <Button label="Lihat resep lengkap" onPress={onOpenRecipe} testID="open-recipe" />
       <Button label="Pilih menu ini" onPress={onChoose} testID="choose-menu" variant="white" />
     </View>
@@ -70,18 +67,18 @@ export default function MealsScreen() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const meals = useMemo(
-    () => (profile ? recommendMeals([], profile.restrictions) : []),
+    () => (profile ? recommendMeals(profile.restrictions) : []),
     [profile],
   );
-  const selected = meals.find((meal) => meal.recipe.id === selectedId) ?? null;
+  const selected = meals.find((recipe) => recipe.id === selectedId) ?? null;
   const searching = query.trim() !== '' || filter !== 'Semua';
-  const results = meals.filter((meal) => matchesMeal(meal, query, filter));
+  const results = meals.filter((recipe) => matchesMeal(recipe, query, filter));
 
   if (!profile) {
     return (
       <Screen dock testID="meals-empty" title="Ide Makan">
         <NyamHeadline
-          message="Nyam perlu tahu bahan yang kamu punya supaya ide makannya pas."
+          message="Nyam perlu tahu target dan pantanganmu supaya ide makannya pas."
           mood="thinking"
           title="Atur targetmu dulu"
         />
@@ -90,8 +87,8 @@ export default function MealsScreen() {
     );
   }
 
-  const card = (meal: Recommendation) => (
-    <MenuCard key={meal.recipe.id} meal={meal} onPress={() => setSelectedId(meal.recipe.id)} />
+  const card = (recipe: Recipe) => (
+    <MenuCard key={recipe.id} onPress={() => setSelectedId(recipe.id)} recipe={recipe} />
   );
 
   return (
@@ -103,14 +100,14 @@ export default function MealsScreen() {
         onPress: () =>
           notify(
             'Cara Nyam memilih',
-            'Menu diurutkan dari yang bahan utamanya paling banyak kamu punya. Menu yang kena pantanganmu tidak ditampilkan.',
+            'Semua menu di katalog ditampilkan, kecuali yang kena pantanganmu. Gizinya dihitung dari data USDA saat menu dibuka.',
           ),
       }}
       testID="meals"
       title="Ide Makan"
     >
       <NyamSays
-        message={`Disusun dari bahanmu dan target ${formatKg(profile.goalKg)}.`}
+        message="Ketuk menu untuk lihat gizinya per porsi."
         mood="cooking"
         title="Masak apa kita?"
       />
@@ -132,7 +129,7 @@ export default function MealsScreen() {
         <TextInput
           accessibilityLabel="Cari menu atau bahan"
           onChangeText={setQuery}
-          placeholder="Cari menu atau bahan…"
+          placeholder="Cari nama menu atau bahan…"
           placeholderTextColor={colors.mutedForeground}
           returnKeyType="search"
           style={{
@@ -176,15 +173,13 @@ export default function MealsScreen() {
         </>
       ) : (
         <>
-          <SectionTitle action={`${Math.min(3, meals.length)} ide`} title="Paling cocok" />
-          {meals.slice(0, 3).map(card)}
+          <SectionTitle action={`${meals.length} menu`} title="Semua menu" />
+          {meals.map(card)}
           <NyamSays
             message="Tambah sayur dulu, porsi nasi menyesuaikan."
             mood="eating"
             title="Tips Nyam"
           />
-          {meals.length > 3 ? <SectionTitle title="Pilihan lainnya" /> : null}
-          {meals.slice(3).map(card)}
           <Button label="Lihat favoritku" onPress={() => router.push('/favorit')} variant="soft" />
         </>
       )}
@@ -192,16 +187,16 @@ export default function MealsScreen() {
       <Sheet onClose={() => setSelectedId(null)} visible={selected !== null}>
         {selected ? (
           <MealSheet
-            meal={selected}
             onChoose={() => {
-              chooseMeal(selected.recipe.id);
+              chooseMeal(selected.id);
               setSelectedId(null);
             }}
             onClose={() => setSelectedId(null)}
             onOpenRecipe={() => {
               setSelectedId(null);
-              router.push({ pathname: '/resep/[id]', params: { id: selected.recipe.id } });
+              router.push({ pathname: '/resep/[id]', params: { id: selected.id } });
             }}
+            recipe={selected}
           />
         ) : null}
       </Sheet>

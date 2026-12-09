@@ -149,7 +149,7 @@ export default function HomeScreen() {
   const nearest = parks[0];
   const walkMinutes = nearest ? buildRoute(nearest).minutes : 0;
   const weeks = weeksToGoal(profile.currentKg, profile.goalKg);
-  const ideas = recommendMeals([], profile.restrictions);
+  const ideas = recommendMeals(profile.restrictions);
 
   const openNearestRoute = () => {
     if (nearest) router.push({ pathname: '/rute/[id]', params: { id: nearest.id } });
@@ -235,11 +235,11 @@ export default function HomeScreen() {
         onAction={() => router.navigate('/ide-makan')}
         title="Ide hari ini"
       />
-      {ideas.slice(0, 2).map((meal) => (
+      {ideas.slice(0, 2).map((recipe) => (
         <MenuCard
-          key={meal.recipe.id}
-          meal={meal}
-          onPress={() => router.push({ pathname: '/resep/[id]', params: { id: meal.recipe.id } })}
+          key={recipe.id}
+          onPress={() => router.push({ pathname: '/resep/[id]', params: { id: recipe.id } })}
+          recipe={recipe}
         />
       ))}
 

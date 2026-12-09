@@ -10,19 +10,16 @@ import { Chip } from '@/components/ui/chip';
 import { findPlaceById } from '@/data/places';
 import { findRecipeById } from '@/data/recipes';
 import { useAppState } from '@/state/app-state';
-import { describeMeal } from '@/utils/recommend';
 
 const VIEWS = ['Semua', 'Menu', 'Tempat'] as const;
 
 export default function FavoritesScreen() {
   const router = useRouter();
-  const { favorites, profile } = useAppState();
+  const { favorites } = useAppState();
   const [view, setView] = useState<(typeof VIEWS)[number]>('Semua');
 
-  const meals = favorites.meals.flatMap((id) => {
-    const recipe = findRecipeById(id);
-    return recipe ? [describeMeal(recipe, [])] : [];
-  });
+  // Menu dari katalog lama yang sudah tidak ada dilewati.
+  const meals = favorites.meals.flatMap((id) => findRecipeById(id) ?? []);
   const places = favorites.places.flatMap((id) => findPlaceById(id) ?? []);
   const empty = meals.length + places.length === 0;
 
@@ -62,13 +59,11 @@ export default function FavoritesScreen() {
           {view !== 'Tempat' && meals.length > 0 ? (
             <>
               <SectionTitle action={`${meals.length} tersimpan`} title="Menu favorit" />
-              {meals.map((meal) => (
+              {meals.map((recipe) => (
                 <MenuCard
-                  key={meal.recipe.id}
-                  meal={meal}
-                  onPress={() =>
-                    router.push({ pathname: '/resep/[id]', params: { id: meal.recipe.id } })
-                  }
+                  key={recipe.id}
+                  onPress={() => router.push({ pathname: '/resep/[id]', params: { id: recipe.id } })}
+                  recipe={recipe}
                 />
               ))}
             </>

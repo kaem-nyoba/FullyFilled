@@ -31,7 +31,7 @@ export default function NotificationsScreen() {
       <ListRow
         icon={Utensils}
         onPress={() => router.navigate('/ide-makan')}
-        subtitle="Disusun dari bahan pilihanmu"
+        subtitle="Sudah disaring sesuai pantanganmu"
         title="Ide makan sudah siap"
         tone="sun"
         trailing={unread}
@@ -74,7 +74,7 @@ export default function NotificationsScreen() {
         icon={Sprout}
         onPress={() => router.navigate('/target')}
         subtitle="Biar idenya makin pas"
-        title="Perbarui bahanmu"
+        title="Perbarui pantanganmu"
         tone="primary"
       />
       <ListRow
