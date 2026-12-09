@@ -44,6 +44,7 @@ import {
   type RouteStepKind,
 } from '@/services/route-service';
 import { useAppState } from '@/state/app-state';
+import { putActiveWalk } from '@/state/walk-store';
 
 const STEP_ICONS: Record<RouteStepKind, LucideIcon> = {
   straight: ArrowUp,
@@ -220,31 +221,39 @@ export default function RouteScreen() {
     <Screen
       back
       footer={
-        !session.plan ? (
-          <Button
-            disabled={session.busy || !origin}
-            label={session.busy ? 'Menyimpan…' : running ? 'Mulai lari' : 'Mulai jalan'}
-            onPress={() => {
-              if (!origin) return;
-              session.start({
+        <Button
+          disabled={session.busy || !origin}
+          label={session.busy ? 'Menyimpan…' : running ? 'Mulai lari' : 'Mulai jalan'}
+          onPress={() => {
+            if (!origin) return;
+            const target = { lat: destination.lat, lng: destination.lng };
+            session.start(
+              {
                 origin,
-                destination: { lat: destination.lat, lng: destination.lng },
+                destination: target,
                 destinationName: isCustom ? undefined : destination.name,
                 activity: selected?.activity ?? 'walk',
-              });
-            }}
-            testID="start-walking"
-          />
-        ) : session.plan.status === 'planned' ? (
-          <Button
-            disabled={session.busy}
-            label={session.busy ? 'Menyimpan…' : 'Selesai, sudah sampai'}
-            onPress={session.complete}
-            testID="complete-walking"
-          />
-        ) : (
-          <Button disabled label="Selesai ✓ tercatat di progresmu" testID="walking-done" variant="soft" />
-        )
+              },
+              (plan) => {
+                // Tanpa garis dari server (rute cadangan), pakai garis lurus awal → tujuan.
+                const geometry =
+                  route.geometry.length > 1
+                    ? route.geometry
+                    : [
+                        [origin.lng, origin.lat],
+                        [target.lng, target.lat],
+                      ];
+                putActiveWalk({
+                  plan,
+                  geometry,
+                  destination: { ...target, name: isCustom ? 'Titik akhir' : destination.name },
+                });
+                router.push({ pathname: '/jalan/[id]', params: { id: plan.id } });
+              },
+            );
+          }}
+          testID="start-walking"
+        />
       }
       right={
         isCustom

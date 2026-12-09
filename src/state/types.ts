@@ -7,23 +7,15 @@ export type User = {
   /** Token JWT dari POST /auth/login atau /auth/register. */
   token: string;
 };
-export type Reminders = {
-  water: boolean;
-  move: boolean;
-  cook: boolean;
-};
 
 export type Profile = {
   currentKg: number;
   goalKg: number;
-  ingredients: string[];
-  activities: string[];
   /** Pantangan makan; menu yang mengandungnya tidak ditawarkan. */
   restrictions: string[];
-  reminders: Reminders;
   /** Waktu simpan (ms). Dipakai sebagai pemicu animasi celebrate Nyam. */
   savedAt: number;
-    /** Data tubuh opsional untuk kalori personal. null = pakai estimasi umum. */
+  /** Data tubuh opsional untuk kalori personal. null = pakai estimasi umum. */
   body: BodyProfile | null;
 };
 

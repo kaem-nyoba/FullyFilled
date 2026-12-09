@@ -1,4 +1,4 @@
-import { Check, Dumbbell, Map as MapIcon, Navigation, Plus, SquarePlus, Trees } from 'lucide-react-native';
+import { Dumbbell, Map as MapIcon, Navigation, SquarePlus, Trees } from 'lucide-react-native';
 import type { LucideIcon } from 'lucide-react-native';
 import { View } from 'react-native';
 
@@ -9,9 +9,9 @@ import { PressableScale } from '@/components/ui/pressable-scale';
 import { Text } from '@/components/ui/text';
 import { colors, radius, tones, type Tone } from '@/constants/theme';
 import { formatDistance, type Place, type PlaceCategory } from '@/data/places';
+import { portionGrams, type Recipe } from '@/data/recipes';
 import type { Trail } from '@/services/ApiService';
 import { buildRoute } from '@/services/route-service';
-import type { Recommendation } from '@/utils/recommend';
 
 export const CATEGORY_ICONS: Record<PlaceCategory, LucideIcon> = {
   Gym: Dumbbell,
@@ -25,13 +25,13 @@ const CATEGORY_TONES: Record<PlaceCategory, Tone> = {
   Faskes: 'accent',
 };
 
-export function MenuCard({ meal, onPress }: { meal: Recommendation; onPress: () => void }) {
-  const { recipe, reason, ownedCount, total } = meal;
-  const tone: Tone = ownedCount === total ? 'primary' : ownedCount > 0 ? 'sun' : 'sky';
+/** Kartu menu di katalog. Gizinya baru diambil dari API saat menu dibuka. */
+export function MenuCard({ recipe, onPress }: { recipe: Recipe; onPress: () => void }) {
+  const summary = `${recipe.minutes} menit · ${recipe.items.length} bahan · ${portionGrams(recipe)} g`;
 
   return (
     <PressableScale
-      accessibilityLabel={`${recipe.name}, ${recipe.kcal} kilokalori, ${reason}`}
+      accessibilityLabel={`${recipe.name}, ${summary}`}
       onPress={onPress}
       style={[
         cardSurface,
@@ -54,9 +54,11 @@ export function MenuCard({ meal, onPress }: { meal: Recommendation; onPress: () 
       <View style={{ flex: 1, gap: 5 }}>
         <Text variant="h3">{recipe.name}</Text>
         <Text color={colors.mutedForeground} variant="caption">
-          {`${recipe.kcal} kkal · ${recipe.minutes} menit`}
+          {summary}
         </Text>
-        <Badge label={reason} tone={tone} />
+        <Text color={colors.mutedForeground} numberOfLines={1} variant="caption">
+          {recipe.tagline}
+        </Text>
       </View>
     </PressableScale>
   );
@@ -165,76 +167,6 @@ export function TrailCard({ trail, onRoute }: { trail: Trail; onRoute?: () => vo
           variant="primary"
         />
       ) : null}
-    </View>
-  );
-}
-
-export function Macros({ meal }: { meal: Recommendation }) {
-  const items: { label: string; value: number; tone: Tone }[] = [
-    { label: 'Protein', value: meal.recipe.proteinG, tone: 'primary' },
-    { label: 'Karbo', value: meal.recipe.carbsG, tone: 'sun' },
-    { label: 'Lemak', value: meal.recipe.fatG, tone: 'accent' },
-  ];
-
-  return (
-    <View style={{ flexDirection: 'row', gap: 10 }}>
-      {items.map((item) => (
-        <View
-          key={item.label}
-          style={{
-            flex: 1,
-            paddingHorizontal: 12,
-            paddingVertical: 10,
-            borderRadius: radius.md,
-            backgroundColor: tones[item.tone].bg,
-          }}
-        >
-          <Text color={tones[item.tone].fg} variant="metric">
-            {`${item.value} g`}
-          </Text>
-          <Text color={tones[item.tone].fg} variant="caption">
-            {item.label}
-          </Text>
-        </View>
-      ))}
-    </View>
-  );
-}
-
-export function Ingredients({ meal }: { meal: Recommendation }) {
-  return (
-    <View style={{ gap: 8 }}>
-      {meal.items.map((item) => (
-        <View
-          key={item.name}
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: 10,
-            paddingHorizontal: 12,
-            paddingVertical: 11,
-            borderRadius: radius.md,
-            borderWidth: 1,
-            borderColor: colors.border,
-            backgroundColor: item.owned ? colors.background : colors.sunSoft,
-          }}
-        >
-          {item.owned ? (
-            <Check color={colors.primary} size={16} strokeWidth={3} />
-          ) : (
-            <Plus color={colors.sunForeground} size={16} strokeWidth={3} />
-          )}
-          <Text style={{ flex: 1 }} variant="bodyStrong">
-            {item.name}
-          </Text>
-          <Text color={colors.mutedForeground} variant="caption">
-            {item.amount}
-          </Text>
-          <Text color={item.owned ? colors.primary : colors.sunForeground} variant="label">
-            {item.owned ? 'Ada' : 'Perlu beli'}
-          </Text>
-        </View>
-      ))}
     </View>
   );
 }

@@ -10,6 +10,8 @@ export type OsmMapProps = {
   fit?: boolean;
   viewKey: string;
   height?: number;
+  /** Peta pratinjau: diam (tidak bisa digeser, di-zoom, atau diketuk) dan tanpa tombol zoom. */
+  preview?: boolean;
   /** Ketukan di peta (mis. untuk menaruh titik akhir). */
   onPress?: (point: MapPoint) => void;
   /** Ketukan pada penanda tempat. */

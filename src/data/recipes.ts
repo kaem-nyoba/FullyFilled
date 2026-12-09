@@ -1,8 +1,14 @@
 import type { Tone } from '@/constants/theme';
 
+/**
+ * Satu bahan menu. Angka gizinya tidak ditulis di sini: diambil dari API gizi kelompok Dani
+ * (USDA FoodData Central) memakai kata kunci `usda`, lalu dikalikan `grams / 100`.
+ */
 export type RecipeItem = {
   name: string;
-  amount: string;
+  grams: number;
+  /** Kata kunci pencarian USDA (bahasa Inggris). Sudah dicek ke server asli. */
+  usda: string;
 };
 
 export type RecipeStep = {
@@ -16,190 +22,257 @@ export type Recipe = {
   emoji: string;
   tone: Tone;
   tagline: string;
-  kcal: number;
   minutes: number;
-  grams: number;
-  proteinG: number;
-  carbsG: number;
-  fatG: number;
   /** Nilai pantangan yang membuat menu ini tidak ditawarkan. */
   contains: readonly string[];
-  /** Bahan di sini dianggap bahan utama. */
   items: readonly RecipeItem[];
   steps: readonly RecipeStep[];
 };
 
 const step = (title: string, detail: string): RecipeStep => ({ title, detail });
 
-/** Katalog contoh sampai ada layanan resep. Angka gizi adalah perkiraan ilustratif. */
+/** Bahan yang dipakai di banyak menu, supaya kata kunci USDA-nya seragam. */
+const nasi = (grams: number): RecipeItem => ({
+  name: 'Nasi',
+  grams,
+  usda: 'rice white long-grain regular cooked',
+});
+const telurRebus = (grams: number): RecipeItem => ({
+  name: 'Telur rebus',
+  grams,
+  usda: 'egg whole hard-boiled',
+});
+const dadaAyam = (grams: number): RecipeItem => ({
+  name: 'Dada ayam',
+  grams,
+  usda: 'chicken breast raw',
+});
+const bawangPutih = (grams: number): RecipeItem => ({
+  name: 'Bawang putih',
+  grams,
+  usda: 'garlic raw',
+});
+const bawangMerah = (grams: number): RecipeItem => ({
+  name: 'Bawang merah',
+  grams,
+  usda: 'shallots raw',
+});
+const minyak = (grams: number): RecipeItem => ({ name: 'Minyak', grams, usda: 'vegetable oil' });
+const bumbuKacang = (grams: number): RecipeItem => ({
+  name: 'Bumbu kacang',
+  grams,
+  usda: 'peanut butter',
+});
+const tauge = (grams: number): RecipeItem => ({
+  name: 'Tauge',
+  grams,
+  usda: 'mung bean sprouts raw',
+});
+const kol = (grams: number): RecipeItem => ({ name: 'Kol', grams, usda: 'cabbage raw' });
+const tomat = (grams: number): RecipeItem => ({ name: 'Tomat', grams, usda: 'tomatoes raw' });
+
+/** Katalog menu populer Indonesia. Berat porsi = jumlah gram semua bahan. */
 export const RECIPES: readonly Recipe[] = [
   {
-    id: 'tumis-tempe-bayam',
-    name: 'Tumis tempe bayam',
-    emoji: '🥬',
-    tone: 'primary',
-    tagline: 'Gurih, cepat, dan pas buat targetmu.',
-    kcal: 380,
-    minutes: 15,
-    grams: 250,
-    proteinG: 22,
-    carbsG: 30,
-    fatG: 18,
-    contains: ['Kedelai'],
-    items: [
-      { name: 'Tempe', amount: '100 g' },
-      { name: 'Bayam', amount: '1 ikat' },
-      { name: 'Bawang putih', amount: '2 siung' },
-    ],
-    steps: [
-      step('Siapkan bahan', 'Potong tempe dadu, petik daun bayam, lalu cincang bawang putih.'),
-      step('Tumis bawang', 'Panaskan sedikit minyak, tumis bawang putih sampai harum.'),
-      step('Masukkan tempe', 'Aduk sampai tempe kecokelatan, beri sedikit garam.'),
-      step('Tambahkan bayam', 'Masak sebentar saja sampai bayam layu, lalu sajikan.'),
-    ],
-  },
-  {
-    id: 'telur-dadar-sayur',
-    name: 'Telur dadar sayur',
+    id: 'nasi-goreng-telur',
+    name: 'Nasi goreng telur',
     emoji: '🍳',
     tone: 'sun',
-    tagline: 'Sarapan hangat yang jadi dalam sekejap.',
-    kcal: 290,
-    minutes: 10,
-    grams: 180,
-    proteinG: 17,
-    carbsG: 9,
-    fatG: 20,
+    tagline: 'Menu sejuta umat yang jadi dalam sekejap.',
+    minutes: 15,
     contains: ['Telur'],
     items: [
-      { name: 'Telur', amount: '2 butir' },
-      { name: 'Bayam', amount: '½ ikat' },
+      nasi(200),
+      { name: 'Telur', grams: 50, usda: 'egg whole raw' },
+      bawangMerah(10),
+      bawangPutih(5),
+      minyak(10),
     ],
     steps: [
-      step('Kocok telur', 'Kocok telur dengan sedikit garam dan merica.'),
-      step('Campur sayur', 'Iris halus bayam, lalu aduk bersama telur.'),
-      step('Dadar', 'Tuang ke wajan panas, masak dengan api kecil di kedua sisi.'),
+      step('Tumis bumbu', 'Tumis bawang merah dan bawang putih cincang sampai harum.'),
+      step('Masak telur', 'Pinggirkan bumbu, masukkan telur, lalu orak-arik sebentar.'),
+      step('Masukkan nasi', 'Aduk nasi bersama telur dan bumbu, beri garam secukupnya.'),
+      step('Sajikan', 'Masak dengan api besar sebentar supaya wangi, lalu sajikan.'),
     ],
   },
   {
-    id: 'pepes-tahu-kemangi',
-    name: 'Pepes tahu kemangi',
-    emoji: '🌿',
+    id: 'gado-gado',
+    name: 'Gado-gado',
+    emoji: '🥗',
     tone: 'primary',
-    tagline: 'Dikukus, wangi, dan ringan di perut.',
-    kcal: 240,
-    minutes: 30,
-    grams: 200,
-    proteinG: 18,
-    carbsG: 12,
-    fatG: 14,
-    contains: ['Kedelai'],
-    items: [
-      { name: 'Tahu', amount: '150 g' },
-      { name: 'Kemangi', amount: '1 ikat' },
-      { name: 'Bawang putih', amount: '2 siung' },
-    ],
-    steps: [
-      step('Haluskan tahu', 'Remas tahu sampai halus, buang airnya.'),
-      step('Bumbui', 'Campur dengan bawang putih cincang, garam, dan daun kemangi.'),
-      step('Bungkus dan kukus', 'Bungkus daun pisang, lalu kukus sekitar 20 menit.'),
-    ],
-  },
-  {
-    id: 'orak-arik-tempe',
-    name: 'Orak-arik tempe telur',
-    emoji: '🍲',
-    tone: 'accent',
-    tagline: 'Dua sumber protein dalam satu wajan.',
-    kcal: 340,
-    minutes: 15,
-    grams: 220,
-    proteinG: 24,
-    carbsG: 16,
-    fatG: 19,
+    tagline: 'Sayur rebus segar dengan bumbu kacang.',
+    minutes: 25,
     contains: ['Telur', 'Kedelai'],
     items: [
-      { name: 'Tempe', amount: '80 g' },
-      { name: 'Telur', amount: '2 butir' },
-      { name: 'Bawang merah', amount: '2 siung' },
+      kol(50),
+      tauge(50),
+      { name: 'Kentang', grams: 75, usda: 'potatoes boiled flesh without salt' },
+      { name: 'Tahu', grams: 50, usda: 'tofu raw regular' },
+      telurRebus(50),
+      bumbuKacang(40),
     ],
     steps: [
-      step('Tumis bawang', 'Tumis irisan bawang merah sampai wangi.'),
-      step('Goreng tempe', 'Masukkan tempe potong kecil, masak sampai kecokelatan.'),
-      step('Orak-arik', 'Tuang telur, aduk cepat sampai matang.'),
+      step('Rebus sayur', 'Rebus kol, tauge, dan kentang sampai empuk, lalu tiriskan.'),
+      step('Siapkan lauk', 'Goreng atau kukus tahu, lalu belah telur rebus.'),
+      step('Buat bumbu', 'Encerkan bumbu kacang dengan sedikit air hangat.'),
+      step('Tata', 'Susun sayur dan lauk di piring, siram dengan bumbu kacang.'),
     ],
   },
   {
-    id: 'pepes-ikan-kembung',
-    name: 'Pepes ikan kembung',
-    emoji: '🐟',
-    tone: 'sky',
-    tagline: 'Kaya protein dengan rempah yang segar.',
-    kcal: 310,
-    minutes: 35,
-    grams: 230,
-    proteinG: 29,
-    carbsG: 6,
-    fatG: 19,
-    contains: ['Seafood'],
-    items: [
-      { name: 'Ikan kembung', amount: '1 ekor' },
-      { name: 'Kemangi', amount: '1 ikat' },
-    ],
-    steps: [
-      step('Bersihkan ikan', 'Bersihkan ikan, lumuri garam dan perasan jeruk.'),
-      step('Beri bumbu', 'Isi dan lapisi dengan bumbu halus serta kemangi.'),
-      step('Kukus lalu panggang', 'Kukus 20 menit, panggang sebentar agar daunnya harum.'),
-    ],
-  },
-  {
-    id: 'tumis-kangkung-tahu',
-    name: 'Tumis kangkung tahu',
-    emoji: '🥦',
+    id: 'soto-ayam',
+    name: 'Soto ayam',
+    emoji: '🍲',
     tone: 'sun',
-    tagline: 'Renyah, hijau, dan di bawah 300 kkal.',
-    kcal: 260,
-    minutes: 12,
-    grams: 240,
-    proteinG: 15,
-    carbsG: 14,
-    fatG: 15,
-    contains: ['Kedelai'],
-    items: [
-      { name: 'Kangkung', amount: '1 ikat' },
-      { name: 'Tahu', amount: '100 g' },
-      { name: 'Bawang putih', amount: '2 siung' },
-    ],
+    tagline: 'Kuah kuning hangat yang ringan di perut.',
+    minutes: 40,
+    contains: ['Telur'],
+    items: [dadaAyam(100), nasi(150), tauge(30), telurRebus(50), bawangPutih(5)],
     steps: [
-      step('Goreng tahu', 'Goreng tahu potong dadu dengan sedikit minyak.'),
-      step('Tumis bawang', 'Tumis bawang putih sampai harum.'),
-      step('Masak kangkung', 'Masukkan kangkung dan tahu, aduk dengan api besar sebentar.'),
+      step('Rebus ayam', 'Rebus dada ayam dengan bumbu kuning sampai matang, lalu suwir.'),
+      step('Siapkan isi', 'Seduh tauge dengan air panas, belah telur rebus.'),
+      step('Tata mangkuk', 'Masukkan nasi, ayam suwir, tauge, dan telur ke mangkuk.'),
+      step('Siram kuah', 'Tuang kuah panas, beri bawang goreng dan perasan jeruk.'),
     ],
   },
   {
-    id: 'ayam-panggang-bayam',
-    name: 'Ayam panggang bayam rebus',
-    emoji: '🍗',
+    id: 'sate-ayam-lontong',
+    name: 'Sate ayam + lontong',
+    emoji: '🍢',
     tone: 'accent',
-    tagline: 'Mengenyangkan dengan protein paling tinggi.',
-    kcal: 360,
-    minutes: 30,
-    grams: 260,
-    proteinG: 34,
-    carbsG: 10,
-    fatG: 19,
+    tagline: 'Dibakar, gurih, dan kaya protein.',
+    minutes: 35,
     contains: [],
     items: [
-      { name: 'Ayam', amount: '120 g' },
-      { name: 'Bayam', amount: '1 ikat' },
+      dadaAyam(100),
+      { name: 'Lontong', grams: 150, usda: 'rice white long-grain regular cooked' },
+      bumbuKacang(30),
     ],
     steps: [
-      step('Marinasi ayam', 'Lumuri ayam dengan garam, bawang, dan sedikit kecap.'),
-      step('Panggang', 'Panggang sampai matang merata di kedua sisi.'),
-      step('Rebus bayam', 'Rebus bayam sebentar, tiriskan, lalu sajikan bersama ayam.'),
+      step('Potong ayam', 'Potong dadu dada ayam, lalu tusuk dengan tusukan sate.'),
+      step('Bumbui', 'Lumuri dengan sedikit bumbu kacang dan kecap.'),
+      step('Bakar', 'Bakar sambil dibolak-balik sampai matang merata.'),
+      step('Sajikan', 'Sajikan dengan lontong dan sisa bumbu kacang.'),
+    ],
+  },
+  {
+    id: 'ayam-bakar-nasi',
+    name: 'Ayam bakar + nasi',
+    emoji: '🍗',
+    tone: 'accent',
+    tagline: 'Mengenyangkan dengan lalapan segar.',
+    minutes: 45,
+    contains: [],
+    items: [dadaAyam(120), nasi(150), { name: 'Timun', grams: 50, usda: 'cucumber raw' }],
+    steps: [
+      step('Ungkep ayam', 'Masak ayam dengan bumbu halus dan sedikit air sampai meresap.'),
+      step('Bakar', 'Bakar ayam sambil dioles sisa bumbu sampai kecokelatan.'),
+      step('Sajikan', 'Sajikan dengan nasi hangat dan irisan timun.'),
+    ],
+  },
+  {
+    id: 'ikan-kembung-bakar',
+    name: 'Ikan kembung bakar',
+    emoji: '🐟',
+    tone: 'sky',
+    tagline: 'Ikan laut berlemak baik, dibakar sederhana.',
+    minutes: 30,
+    contains: ['Seafood'],
+    items: [{ name: 'Ikan kembung', grams: 120, usda: 'mackerel raw' }, nasi(150), tomat(30)],
+    steps: [
+      step('Bersihkan ikan', 'Bersihkan ikan, lumuri garam dan perasan jeruk nipis.'),
+      step('Bakar', 'Bakar di atas api sedang sampai kedua sisi matang.'),
+      step('Sajikan', 'Sajikan dengan nasi dan irisan tomat.'),
+    ],
+  },
+  {
+    id: 'tumis-kangkung',
+    name: 'Tumis kangkung',
+    emoji: '🥬',
+    tone: 'primary',
+    tagline: 'Renyah, hijau, dan cepat dimasak.',
+    minutes: 10,
+    contains: [],
+    items: [
+      { name: 'Kangkung', grams: 150, usda: 'water convolvulus raw' },
+      bawangPutih(5),
+      bawangMerah(10),
+      { name: 'Cabai', grams: 5, usda: 'hot chili peppers red raw' },
+      minyak(10),
+    ],
+    steps: [
+      step('Siapkan bahan', 'Petik kangkung, iris bawang dan cabai.'),
+      step('Tumis bumbu', 'Tumis bawang dan cabai sampai harum.'),
+      step('Masak kangkung', 'Masukkan kangkung, aduk dengan api besar sebentar saja.'),
+    ],
+  },
+  {
+    id: 'sayur-asem',
+    name: 'Sayur asem',
+    emoji: '🍵',
+    tone: 'sky',
+    tagline: 'Kuah segar asam manis yang rendah kalori.',
+    minutes: 30,
+    contains: [],
+    items: [
+      { name: 'Labu siam', grams: 60, usda: 'chayote raw' },
+      { name: 'Jagung', grams: 50, usda: 'sweet corn raw' },
+      { name: 'Kacang panjang', grams: 40, usda: 'yardlong bean raw' },
+      tomat(30),
+    ],
+    steps: [
+      step('Didihkan kuah', 'Rebus air dengan bumbu halus dan asam jawa.'),
+      step('Masukkan sayur keras', 'Masukkan jagung dan labu siam, masak sampai setengah empuk.'),
+      step('Tambah sisanya', 'Masukkan kacang panjang dan tomat, masak sebentar lagi.'),
+    ],
+  },
+  {
+    id: 'tempe-bacem',
+    name: 'Tempe bacem',
+    emoji: '🫘',
+    tone: 'sun',
+    tagline: 'Manis gurih, protein nabati andalan.',
+    minutes: 35,
+    contains: ['Kedelai'],
+    items: [
+      { name: 'Tempe', grams: 100, usda: 'tempeh' },
+      { name: 'Gula merah', grams: 10, usda: 'brown sugar' },
+      bawangPutih(5),
+    ],
+    steps: [
+      step('Siapkan bumbu', 'Haluskan bawang putih, campur dengan gula merah dan air.'),
+      step('Ungkep tempe', 'Rebus tempe dalam bumbu sampai airnya menyusut.'),
+      step('Panggang', 'Panggang atau goreng sebentar supaya kecokelatan.'),
+    ],
+  },
+  {
+    id: 'capcay',
+    name: 'Capcay',
+    emoji: '🥦',
+    tone: 'primary',
+    tagline: 'Aneka sayur warna-warni dalam satu wajan.',
+    minutes: 20,
+    contains: [],
+    items: [
+      { name: 'Brokoli', grams: 50, usda: 'broccoli raw' },
+      { name: 'Wortel', grams: 40, usda: 'carrots raw' },
+      kol(50),
+      { name: 'Sawi', grams: 50, usda: 'bok choy raw' },
+      bawangPutih(5),
+      minyak(10),
+    ],
+    steps: [
+      step('Potong sayur', 'Potong semua sayur seukuran sekali suap.'),
+      step('Tumis bawang', 'Tumis bawang putih sampai harum.'),
+      step('Masak sayur', 'Masukkan wortel dan brokoli dulu, lalu kol dan sawi.'),
+      step('Beri kuah', 'Tambahkan sedikit air dan garam, masak sampai sayur layu.'),
     ],
   },
 ];
+
+/** Berat satu porsi (g) = jumlah gram semua bahan. */
+export function portionGrams(recipe: Recipe): number {
+  return recipe.items.reduce((sum, item) => sum + item.grams, 0);
+}
 
 export function findRecipeById(id: string): Recipe | undefined {
   return RECIPES.find((recipe) => recipe.id === id);

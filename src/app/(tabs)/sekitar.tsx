@@ -1,9 +1,9 @@
 import { useRouter } from 'expo-router';
-import { Activity, Flag, Footprints, Landmark, Sparkles } from 'lucide-react-native';
+import { Activity, Flag, Landmark } from 'lucide-react-native';
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { ListRow, NyamHeadline, NyamSays, SectionTitle } from '@/components/blocks';
+import { NyamHeadline, NyamSays, SectionTitle } from '@/components/blocks';
 import { CATEGORY_ICONS, PlaceCard, TrailCard } from '@/components/cards';
 import { OsmMap, type MapMarker, type MapPoint } from '@/components/osm-map';
 import { Screen } from '@/components/screen';
@@ -42,7 +42,7 @@ const RADIUS_STEPS_KM = [SEARCH_RADIUS_KM, 5, 10] as const;
 
 export default function ExploreScreen() {
   const router = useRouter();
-  const { profile, startChoice, setStartChoice } = useAppState();
+  const { startChoice, setStartChoice } = useAppState();
   const start = useStartLocation();
   const [mode, setMode] = useState<Mode>('Olahraga');
   const [target, setTarget] = useState<MapPoint | null>(null);
@@ -99,23 +99,6 @@ export default function ExploreScreen() {
         />
       )}
 
-      <SectionTitle title="Ide gerak ringan" />
-      <ListRow
-        icon={Footprints}
-        subtitle={
-          profile?.activities.length
-            ? `Kamu suka: ${profile.activities.join(', ').toLowerCase()}`
-            : 'Cocok buat mulai pelan-pelan'
-        }
-        title="Jalan santai 15 menit"
-        tone="sun"
-      />
-      <ListRow
-        icon={Sparkles}
-        subtitle="Sekitar 5 menit sebelum jalan"
-        title="Peregangan ringan"
-        tone="accent"
-      />
     </Screen>
   );
 }

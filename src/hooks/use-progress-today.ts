@@ -10,7 +10,7 @@ export type ProgressState =
 
 /**
  * Progres jalan hari ini dari akun (GET /progress/today). Dimuat ulang setiap kali layar
- * kembali dibuka, supaya langsung bertambah setelah menekan "Selesai" di layar rute.
+ * kembali dibuka, supaya langsung bertambah setelah sampai di tujuan pada mode jalan.
  */
 export function useProgressToday(): ProgressState {
   const [state, setState] = useState<ProgressState>({ status: 'loading' });

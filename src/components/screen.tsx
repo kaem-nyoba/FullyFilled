@@ -11,11 +11,10 @@ import {
   type ScrollViewInstance,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Defs, Ellipse, RadialGradient, Stop } from 'react-native-svg';
 
 import { IconButton } from '@/components/ui/icon-button';
 import { Text } from '@/components/ui/text';
-import { colors, DOCK_SPACE, gradients, HEADER_HEIGHT } from '@/constants/theme';
+import { colors, DOCK_SPACE, HEADER_HEIGHT } from '@/constants/theme';
 
 export type HeaderAction = {
   icon: LucideIcon;
@@ -33,8 +32,6 @@ export type ScreenProps = {
   onBack?: () => void;
   left?: HeaderAction;
   right?: HeaderAction;
-  /** `auth` memakai gradasi penuh (kenalan, masuk, daftar). */
-  tone?: 'soft' | 'auth';
   /** Halaman tab: beri ruang agar konten tidak tertutup menu melayang. */
   dock?: boolean;
   footer?: ReactNode;
@@ -43,56 +40,11 @@ export type ScreenProps = {
   testID?: string;
 };
 
-const BLOBS = [
-  { id: 'mint', cx: 40, cy: 40, r: 210, color: '#8FF0B0', opacity: 0.75 },
-  { id: 'lime', cx: 360, cy: 30, r: 180, color: '#D9F99D', opacity: 0.85 },
-  { id: 'leaf', cx: -20, cy: 470, r: 170, color: '#22C55E', opacity: 0.2 },
-  { id: 'coral', cx: 400, cy: 540, r: 150, color: '#FF7A59', opacity: 0.14 },
-] as const;
-
-/** Warnanya mengikuti bagian atas latar tiap nada. */
-const TOP_FADE = {
-  soft: ['#DAF6E3', '#DEF7E6', 'rgba(222,247,230,0)'],
-  auth: ['#C2F0D1', '#CBF3D9', 'rgba(203,243,217,0)'],
-} as const;
-
-function Backdrop({ tone }: { tone: 'soft' | 'auth' }) {
-  const gradient = gradients[tone];
-  return (
-    <View style={[StyleSheet.absoluteFill, { pointerEvents: 'none' }]}>
-      <LinearGradient
-        colors={gradient.colors}
-        locations={gradient.locations}
-        style={StyleSheet.absoluteFill}
-      />
-      {tone === 'auth' ? (
-        <Svg height="100%" preserveAspectRatio="xMidYMin slice" viewBox="0 0 390 844" width="100%">
-          <Defs>
-            {BLOBS.map((blob) => (
-              <RadialGradient cx="50%" cy="50%" id={`blob-${blob.id}`} key={blob.id} r="50%">
-                <Stop offset="0" stopColor={blob.color} stopOpacity={blob.opacity} />
-                <Stop offset="1" stopColor={blob.color} stopOpacity={0} />
-              </RadialGradient>
-            ))}
-          </Defs>
-          {BLOBS.map((blob) => (
-            <Ellipse
-              cx={blob.cx}
-              cy={blob.cy}
-              fill={`url(#blob-${blob.id})`}
-              key={blob.id}
-              rx={blob.r}
-              ry={blob.r}
-            />
-          ))}
-        </Svg>
-      ) : null}
-    </View>
-  );
-}
+/** Penutup bar atas: putih solid di belakang judul, lalu memudar ke konten. */
+const TOP_FADE = ['#FFFFFF', '#FFFFFF', 'rgba(255,255,255,0)'] as const;
 
 /**
- * Kerangka semua halaman: latar, konten yang bisa digulir, judul di tengah atas dengan tombol
+ * Kerangka semua halaman: latar putih, konten yang bisa digulir, judul di tengah atas dengan tombol
  * kaca di kiri dan kanan (tetap di tempat), dan footer opsional.
  */
 export function Screen({
@@ -101,7 +53,6 @@ export function Screen({
   onBack,
   left,
   right,
-  tone = 'soft',
   dock = false,
   footer,
   scrollRef,
@@ -138,7 +89,6 @@ export function Screen({
       style={styles.root}
     >
       <View style={styles.root} testID={testID}>
-        <Backdrop tone={tone} />
         <ScrollView
           contentContainerStyle={[
             styles.content,
@@ -163,7 +113,7 @@ export function Screen({
         <View style={[styles.topBar, { height: top + HEADER_HEIGHT + 8 }]}>
           {/* Penutup bar atas: solid di belakang judul, lalu memudar ke konten. */}
           <LinearGradient
-            colors={TOP_FADE[tone]}
+            colors={TOP_FADE}
             locations={[0, 0.8, 1]}
             style={[StyleSheet.absoluteFill, { pointerEvents: 'none' }]}
           />
