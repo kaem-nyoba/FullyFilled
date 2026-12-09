@@ -76,24 +76,40 @@ export type NutritionSearchResult = {
   items: { id: string; fdcId?: number; name: string; per100g: NutrientsPer100g }[];
 };
 
-/** Trek wisata jalan kaki terkurasi (dari API kelompok Salma, lewat backend kita). null = tidak diberikan. */
+/** Tempat wisata di sekitar (API kelompok Salma, lewat backend kita: GET /trails). */
+export type TourPlace = {
+  id: string;
+  name: string;
+  /** Kategori dari Salma, mis. "kuliner", "taman", "heritage", "sejarah", "alam", "arsitektur". */
+  category: string;
+  description: string;
+  lat: number;
+  lng: number;
+  /** Jarak dari titik pencarian, meter. */
+  distanceM: number;
+  /** Trek tempat lokasi ini berada; sama dengan `Trail.id`. */
+  trailId: string;
+  trailTitle: string;
+  umkmName: string | null;
+  promo: string | null;
+};
+
+/** Trek wisata jalan kaki yang sudah diukur (API kelompok Salma). */
 export type Trail = {
   id: string;
   name: string;
-  theme: string | null;
-  city: string | null;
-  description: string | null;
-  distanceM: number | null;
-  durationMin: number | null;
-  steps: number | null;
-  caloriesKcal: number | null;
-  priceIdr: number | null;
-  distanceFromUserM: number | null;
-  curatorName: string | null;
-  start: LatLng | null;
+  theme: string;
+  description: string;
+  city: string;
+  distanceM: number;
+  durationMin: number;
+  steps: number;
+  caloriesKcal: number;
+  /** "Mudah", "Sedang", "Menantang". */
+  difficulty: string;
 };
 
-export type TrailQuery = { theme?: string; city?: string; maxDurationMin?: number; near?: LatLng };
+export type TrailsResult = { places: TourPlace[]; trails: Trail[] };
 
 export type AccountUser ={ id: string; name: string; email: string };
 
@@ -254,18 +270,14 @@ export const ApiService = {
   nutrition: (query: string, signal?: AbortSignal) =>
     request<NutritionSearchResult>(`/nutrition?q=${encodeURIComponent(query)}`, { signal }),
 
-  /** Trek wisata jalan kaki dari API kelompok Salma. */
-  trails: ({ theme, city, maxDurationMin, near }: TrailQuery = {}, signal?: AbortSignal) => {
-    const params = new URLSearchParams();
-    if (theme) params.set('theme', theme);
-    if (city) params.set('city', city);
-    if (maxDurationMin !== undefined) params.set('maxDurationMin', String(maxDurationMin));
-    if (near) {
-      params.set('lat', near.lat.toFixed(5));
-      params.set('lng', near.lng.toFixed(5));
-    }
-    const search = params.toString();
-    return request<{ total: number; trails: Trail[] }>(`/trails${search ? `?${search}` : ''}`, { signal });
+  /** Tempat wisata di sekitar `near` + trek wisata terukur, dari API kelompok Salma. */
+  trails: (near: LatLng, radiusM: number, signal?: AbortSignal) => {
+    const params = new URLSearchParams({
+      lat: near.lat.toFixed(5),
+      lng: near.lng.toFixed(5),
+      radiusM: String(radiusM),
+    });
+    return request<TrailsResult>(`/trails?${params}`, { signal });
   },
 
   terrain: (origin: LatLng, destination: LatLng, signal?: AbortSignal) =>

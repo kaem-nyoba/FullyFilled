@@ -76,11 +76,14 @@ const TERRAIN_MESSAGES: Record<TerrainLevel, string> = {
 
 export default function RouteScreen() {
   const router = useRouter();
-  const { id, lat, lng } = useLocalSearchParams<{ id: string; lat?: string; lng?: string }>();
+  const { id, lat, lng, name } = useLocalSearchParams<{ id: string; lat?: string; lng?: string; name?: string }>();
   const { favorites, toggleFavorite } = useAppState();
   // useMemo: objek tujuan hanya dibuat ulang bila parameternya berubah, supaya rute tidak dimuat ulang terus.
-  const destination = useMemo(() => destinationFromParams(id, lat, lng), [id, lat, lng]);
+  const destination = useMemo(() => destinationFromParams(id, lat, lng, name), [id, lat, lng, name]);
   const isCustom = destination?.id === CUSTOM_DESTINATION_ID;
+  // Nama tujuan yang disimpan: tempat dari daftar, atau titik bernama (mis. tempat wisata Salma).
+  let placeName: string | undefined = destination?.name;
+  if (isCustom && !name) placeName = undefined;
   const start = useStartLocation();
   const origin = start.status === 'ready' ? start.origin : null;
   const { state, retry } = useRoute(destination, origin);
@@ -178,7 +181,7 @@ export default function RouteScreen() {
       {
         origin,
         destination: { lat: destination.lat, lng: destination.lng },
-        destinationName: isCustom ? undefined : destination.name,
+        destinationName: placeName,
         activity: currentActivity,
       },
       (plan) => {
@@ -212,7 +215,7 @@ export default function RouteScreen() {
     {
       id: destination.id,
       kind: 'destination',
-      label: isCustom ? 'Titik akhir' : destination.name,
+      label: placeName ?? 'Titik akhir',
       lat: destination.lat,
       lng: destination.lng,
     },

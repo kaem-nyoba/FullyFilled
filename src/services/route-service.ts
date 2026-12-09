@@ -52,10 +52,14 @@ export function placeDestination(place: Place): RouteDestination {
   return { id: place.id, name: place.name, address: place.address, lat: place.lat, lng: place.lng };
 }
 
-export function customDestination(lat: number, lng: number): RouteDestination {
+/** Nama tujuan untuk titik bebas yang tidak punya nama. */
+export const CUSTOM_DESTINATION_NAME = 'titik pilihanmu';
+
+/** Titik bebas di peta. `name` diisi bila titiknya tempat bernama (mis. tempat wisata Salma). */
+export function customDestination(lat: number, lng: number, name?: string): RouteDestination {
   return {
     id: CUSTOM_DESTINATION_ID,
-    name: 'titik pilihanmu',
+    name: name || CUSTOM_DESTINATION_NAME,
     address: `${lat.toFixed(5)}, ${lng.toFixed(5)}`,
     lat,
     lng,
@@ -67,6 +71,7 @@ export function destinationFromParams(
   id: string | undefined,
   lat?: string,
   lng?: string,
+  name?: string,
 ): RouteDestination | null {
   if (id === CUSTOM_DESTINATION_ID) {
     const latitude = Number(lat);
@@ -76,7 +81,7 @@ export function destinationFromParams(
       Number.isFinite(longitude) &&
       Math.abs(latitude) <= 90 &&
       Math.abs(longitude) <= 180;
-    return valid ? customDestination(latitude, longitude) : null;
+    return valid ? customDestination(latitude, longitude, name) : null;
   }
   const place = id ? findPlaceById(id) : undefined;
   return place ? placeDestination(place) : null;

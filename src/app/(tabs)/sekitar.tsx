@@ -1,30 +1,25 @@
 import { useRouter } from 'expo-router';
 import { Activity, Flag, Landmark, LocateFixed, X } from 'lucide-react-native';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
 import { NyamHeadline, NyamSays, SectionTitle } from '@/components/blocks';
-import { CATEGORY_ICONS, PlaceCard, TrailCard } from '@/components/cards';
+import { TourPlaceCard, TrailCard, tourCategory } from '@/components/cards';
 import { OsmMap, type MapMarker, type MapPoint } from '@/components/osm-map';
 import { Screen } from '@/components/screen';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/skeleton';
 import { PressableScale } from '@/components/ui/pressable-scale';
+import { Chip } from '@/components/ui/chip';
 import { Segmented } from '@/components/ui/segmented';
 import { Switch } from '@/components/ui/switch';
 import { Text } from '@/components/ui/text';
 import { colors, radius, shadows } from '@/constants/theme';
-import {
-  distanceBetweenM,
-  formatDistance,
-  SEARCH_RADIUS_KM,
-  searchPlaces,
-  USER_LOCATION,
-  type PlaceCategory,
-} from '@/data/places';
+import { distanceBetweenM, formatDistance, USER_LOCATION } from '@/data/places';
 import { useStartLocation } from '@/hooks/use-start-location';
 import { useTrails } from '@/hooks/use-trails';
+import type { TourPlace } from '@/services/ApiService';
 import { CUSTOM_DESTINATION_ID } from '@/services/route-service';
 import { useAppState } from '@/state/app-state';
 import type { StartChoice } from '@/state/types';
@@ -39,11 +34,8 @@ const MODES = [
   { value: 'Wisata', icon: Landmark },
 ] as const;
 
-const CATEGORIES = (['Gym', 'Taman', 'Faskes'] as const).map((value) => ({
-  value,
-  icon: CATEGORY_ICONS[value],
-}));
-const RADIUS_STEPS_KM = [SEARCH_RADIUS_KM, 5, 10] as const;
+/** Pilihan radius pencarian tempat wisata, meter. */
+const TOUR_RADIUS_M = [1000, 3000, 5000] as const;
 
 export default function ExploreScreen() {
   const router = useRouter();
@@ -51,8 +43,6 @@ export default function ExploreScreen() {
   const start = useStartLocation();
   const [mode, setMode] = useState<Mode>('Olahraga');
   const [target, setTarget] = useState<MapPoint | null>(null);
-  const [category, setCategory] = useState<PlaceCategory>('Taman');
-  const [radiusIndex, setRadiusIndex] = useState(0);
 
   // Selama lokasi belum ketemu, peta dan daftar sementara memakai titik bawaan.
   const origin: MapPoint = start.status === 'ready' ? start.origin : USER_LOCATION;
@@ -83,20 +73,20 @@ export default function ExploreScreen() {
         />
       ) : (
         <TourMode
-          category={category}
-          onCategory={setCategory}
-          onExpand={() => setRadiusIndex((index) => index + 1)}
-          onOpenPlace={(id) => router.push({ pathname: '/rute/[id]', params: { id } })}
-          onOpenPoint={(point) =>
+          onOpenPlace={(place) =>
             router.push({
               pathname: '/rute/[id]',
-              params: { id: CUSTOM_DESTINATION_ID, lat: String(point.lat), lng: String(point.lng) },
+              params: {
+                id: CUSTOM_DESTINATION_ID,
+                lat: String(place.lat),
+                lng: String(place.lng),
+                name: place.name,
+              },
             })
           }
           origin={origin}
           originLabel={originLabel}
           originMarker={originMarker}
-          radiusIndex={radiusIndex}
         />
       )}
 
@@ -312,134 +302,251 @@ function SportMode({
   );
 }
 
-/** Trek wisata jalan kaki terkurasi dari API kelompok Salma. */
-function TrailSection({ origin, onOpenPoint }: { origin: MapPoint; onOpenPoint: (point: MapPoint) => void }) {
-  const trails = useTrails(origin);
-
-  return (
-    <>
-      <SectionTitle
-        action={trails.status === 'ready' ? `${trails.trails.length} trek` : undefined}
-        title="Trek wisata jalan kaki"
-      />
-      {trails.status === 'loading' ? (
-        <View style={{ gap: 10 }} testID="trails-loading">
-          <Skeleton height={92} radius={24} />
-          <Skeleton height={92} radius={24} />
-        </View>
-      ) : trails.status === 'unavailable' ? (
-        <Card testID="trails-unavailable">
-          <Text color={colors.mutedForeground} variant="caption">
-            {`Trek wisata belum bisa dimuat. ${trails.message}`}
-          </Text>
-        </Card>
-      ) : trails.trails.length === 0 ? (
-        <Text color={colors.mutedForeground} variant="caption">
-          Belum ada trek wisata di sekitarmu.
-        </Text>
-      ) : (
-        trails.trails.map((trail) => (
-          <TrailCard
-            key={trail.id || trail.name}
-            onRoute={trail.start ? () => onOpenPoint(trail.start!) : undefined}
-            trail={trail}
-          />
-        ))
-      )}
-      <Text color={colors.mutedForeground} variant="caption">
-        Trek terkurasi dari API kelompok Salma.
-      </Text>
-    </>
-  );
+/** Garis lurus antar titik singgah satu trek, urut sesuai ID (wp-xxx-01, -02, ...). */
+function trailLine(stops: TourPlace[]): number[][] {
+  const ordered = [...stops].sort((a, b) => a.id.localeCompare(b.id));
+  return ordered.map((stop) => [stop.lng, stop.lat]);
 }
 
-/** Mode wisata jalan kaki: trek terkurasi dari API kelompok Salma, lalu tempat di sekitar (data contoh). */
+/**
+ * Mode wisata jalan kaki: tempat wisata dan trek terukur dari API kelompok Salma (NusaJalur).
+ * Ketuk penanda untuk detail + promo UMKM, ketuk kartu trek untuk melihat titik singgahnya.
+ */
 function TourMode({
   origin,
   originLabel,
   originMarker,
-  category,
-  onCategory,
-  radiusIndex,
-  onExpand,
   onOpenPlace,
-  onOpenPoint,
 }: {
   origin: MapPoint;
   originLabel: string;
   originMarker: MapMarker;
-  category: PlaceCategory;
-  onCategory: (category: PlaceCategory) => void;
-  radiusIndex: number;
-  onExpand: () => void;
-  onOpenPlace: (id: string) => void;
-  onOpenPoint: (point: MapPoint) => void;
+  onOpenPlace: (place: TourPlace) => void;
 }) {
-  const radiusKm = RADIUS_STEPS_KM[radiusIndex] ?? SEARCH_RADIUS_KM;
-  const canExpand = radiusIndex < RADIUS_STEPS_KM.length - 1;
-  const places = searchPlaces(category, radiusKm, origin);
-  const noun = category.toLowerCase();
-  const markers: MapMarker[] = [
-    originMarker,
-    ...places.map((place) => ({
-      id: place.id,
-      kind: 'place' as const,
-      label: place.name,
-      lat: place.lat,
-      lng: place.lng,
-    })),
-  ];
+  const [radiusM, setRadiusM] = useState<number>(3000);
+  const [category, setCategory] = useState('semua');
+  const [selectedPlaceId, setSelectedPlaceId] = useState<string | null>(null);
+  const [selectedTrailId, setSelectedTrailId] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
+  const data = useTrails(origin, radiusM, reloadKey);
+
+  const radiusChips = (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+      <Text color={colors.mutedForeground} variant="label">
+        Radius
+      </Text>
+      {TOUR_RADIUS_M.map((value) => (
+        <Chip
+          key={value}
+          label={`${value / 1000} km`}
+          onPress={() => {
+            setRadiusM(value);
+            setSelectedPlaceId(null);
+            setSelectedTrailId(null);
+          }}
+          selected={radiusM === value}
+          testID={`tour-radius-${value}`}
+        />
+      ))}
+    </View>
+  );
+
+  if (data.status === 'loading') {
+    return (
+      <>
+        {radiusChips}
+        <Skeleton height={340} radius={radius.xl} />
+        <Skeleton height={150} radius={24} />
+        <Skeleton height={150} radius={24} />
+      </>
+    );
+  }
+
+  if (data.status === 'unavailable') {
+    return (
+      <>
+        {radiusChips}
+        <NyamHeadline
+          message={`${data.message} Mode olahraga tetap bisa dipakai.`}
+          mood="sad"
+          title="Data wisata belum bisa dimuat"
+          width={200}
+        />
+        <Button label="Coba lagi" onPress={() => setReloadKey((key) => key + 1)} testID="tour-retry" />
+      </>
+    );
+  }
+
+  const { places, trails } = data;
+  const radiusKm = radiusM / 1000;
+
+  // Kategori yang benar-benar ada di sekitar, beserta jumlahnya.
+  const counts: Record<string, number> = {};
+  for (const place of places) counts[place.category] = (counts[place.category] ?? 0) + 1;
+  const categories = Object.keys(counts).sort((a, b) => counts[b] - counts[a]);
+
+  let shownPlaces = places;
+  if (category !== 'semua') shownPlaces = places.filter((place) => place.category === category);
+
+  const selectedTrail = trails.find((trail) => trail.id === selectedTrailId) ?? null;
+  const selectedPlace = places.find((place) => place.id === selectedPlaceId) ?? null;
+
+  // Peta: semua tempat sesuai kategori, atau hanya titik singgah trek yang dipilih.
+  let mapPlaces = shownPlaces;
+  let line: number[][] = [];
+  if (selectedTrail) {
+    mapPlaces = places.filter((place) => place.trailId === selectedTrail.id);
+    line = trailLine(mapPlaces);
+  }
+  const markers: MapMarker[] = [originMarker];
+  for (const place of mapPlaces) {
+    const kind = place.id === selectedPlaceId ? 'destination' : 'place';
+    markers.push({ id: place.id, kind, label: place.name, lat: place.lat, lng: place.lng });
+  }
+
+  // Trek yang punya titik singgah di sekitar (sesuai kategori), urut dari yang terdekat.
+  const nearbyTrails = trails
+    .map((trail) => {
+      const stops = shownPlaces.filter((place) => place.trailId === trail.id);
+      let nearest: TourPlace | null = null;
+      for (const stop of stops) {
+        if (!nearest || stop.distanceM < nearest.distanceM) nearest = stop;
+      }
+      return { trail, stops, nearest };
+    })
+    .filter((item) => item.stops.length > 0)
+    .sort((a, b) => (a.nearest?.distanceM ?? 0) - (b.nearest?.distanceM ?? 0));
+
+  const showTrail = (trailId: string) => {
+    setCategory('semua');
+    setSelectedTrailId(trailId);
+    // Detail tempat dari trek lain ditutup supaya tidak membingungkan.
+    if (selectedPlace && selectedPlace.trailId !== trailId) setSelectedPlaceId(null);
+  };
+
+  if (places.length === 0) {
+    const bigger = TOUR_RADIUS_M.find((value) => value > radiusM);
+    return (
+      <>
+        {radiusChips}
+        <NyamHeadline
+          message={`Aku belum nemu tempat wisata dalam ${radiusKm} km dari ${originLabel}.`}
+          mood="sad"
+          title="Belum ada wisata di dekatmu"
+          width={200}
+        />
+        {bigger ? (
+          <Button label={`Cari sampai ${bigger / 1000} km`} onPress={() => setRadiusM(bigger)} testID="tour-expand" />
+        ) : null}
+      </>
+    );
+  }
 
   return (
     <>
-      <TrailSection onOpenPoint={onOpenPoint} origin={origin} />
+      <SectionTitle action={`${places.length} tempat · ${radiusKm} km`} title="Wisata jalan kaki" />
+      {radiusChips}
+      <ScrollView
+        contentContainerStyle={{ gap: 8, paddingVertical: 2 }}
+        horizontal
+        showsHorizontalScrollIndicator={false}
+      >
+        <Chip
+          label={`Semua · ${places.length}`}
+          onPress={() => {
+            setCategory('semua');
+            setSelectedTrailId(null);
+          }}
+          selected={category === 'semua' && !selectedTrail}
+          testID="tour-cat-semua"
+        />
+        {categories.map((key) => {
+          const info = tourCategory(key);
+          return (
+            <Chip
+              key={key}
+              label={`${info.emoji} ${info.label} · ${counts[key]}`}
+              onPress={() => {
+                setCategory(key);
+                setSelectedTrailId(null);
+                setSelectedPlaceId(null);
+              }}
+              selected={category === key && !selectedTrail}
+              testID={`tour-cat-${key}`}
+            />
+          );
+        })}
+      </ScrollView>
 
-      <SectionTitle title="Tempat di sekitar" />
-      <Segmented onChange={onCategory} options={CATEGORIES} value={category} />
+      {selectedTrail ? (
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 8,
+            paddingVertical: 8,
+            paddingLeft: 14,
+            paddingRight: 8,
+            borderRadius: radius.full,
+            backgroundColor: colors.primarySoft,
+          }}
+          testID="tour-trail-filter"
+        >
+          <Text color={colors.primary} numberOfLines={1} style={{ flex: 1 }} variant="label">
+            {`Trek: ${selectedTrail.name}`}
+          </Text>
+          <PressableScale
+            accessibilityLabel="Tampilkan semua tempat"
+            accessibilityRole="button"
+            onPress={() => setSelectedTrailId(null)}
+            style={{ padding: 4, borderRadius: radius.full, backgroundColor: colors.background }}
+          >
+            <X color={colors.primary} size={14} strokeWidth={2.8} />
+          </PressableScale>
+        </View>
+      ) : null}
+
       <OsmMap
-        accessibilityLabel={`Peta ${noun} di sekitar ${originLabel}`}
+        accessibilityLabel={`Peta tempat wisata di sekitar ${originLabel}`}
         center={origin}
-        fit={places.length > 0}
-        height={280}
+        fit={markers.length > 1}
+        height={340}
+        line={line}
         markers={markers}
-        onMarkerPress={onOpenPlace}
+        onMarkerPress={setSelectedPlaceId}
         testID="tour-map"
-        viewKey={`${origin.lat},${origin.lng}:${category}:${radiusKm}`}
+        viewKey={`${origin.lat},${origin.lng}:${radiusM}:${category}:${selectedTrailId}`}
         zoom={14}
       />
-      <Text color={colors.mutedForeground} variant="caption">
-        Data tempat di sekitar masih contoh.
-      </Text>
 
-      {places.length === 0 ? (
-        <>
-          <NyamHeadline
-            message={`Aku belum nemu ${noun} dalam ${radiusKm} km. ${
-              canExpand ? 'Coba perluas pencarian, atau ' : 'Coba '
-            }pindah ke mode olahraga.`}
-            mood="sad"
-            title={`Belum ada ${noun} di dekatmu`}
-          />
-          {canExpand ? (
-            <Button label="Cari lebih jauh" onPress={onExpand} testID="expand-search" />
-          ) : null}
-          {category !== 'Taman' ? (
-            <Button
-              label="Lihat taman saja"
-              onPress={() => onCategory('Taman')}
-              testID="show-parks"
-              variant="white"
-            />
-          ) : null}
-        </>
+      {selectedPlace ? (
+        <TourPlaceCard
+          onClose={() => setSelectedPlaceId(null)}
+          onRoute={() => onOpenPlace(selectedPlace)}
+          onShowTrail={() => showTrail(selectedPlace.trailId)}
+          place={selectedPlace}
+        />
       ) : (
-        <>
-          <SectionTitle action={`≤ ${radiusKm} km`} title={`${category} dekat ${originLabel}`} />
-          {places.map((place) => (
-            <PlaceCard key={place.id} onRoute={() => onOpenPlace(place.id)} place={place} />
-          ))}
-        </>
+        <Text color={colors.mutedForeground} variant="caption">
+          Ketuk penanda di peta untuk melihat detail tempat dan promo UMKM-nya.
+        </Text>
       )}
+
+      <SectionTitle action={`${nearbyTrails.length} trek`} title="Trek wisata terukur" />
+      {nearbyTrails.map(({ trail, stops, nearest }) => (
+        <TrailCard
+          key={trail.id}
+          nearestM={nearest ? nearest.distanceM : null}
+          onRoute={nearest ? () => onOpenPlace(nearest) : undefined}
+          onShowOnMap={() => showTrail(trail.id)}
+          selected={trail.id === selectedTrailId}
+          stopCount={stops.length}
+          trail={trail}
+        />
+      ))}
+      <Text color={colors.mutedForeground} variant="caption">
+        Data wisata, trek, dan promo dari NusaJalur (API kelompok Salma).
+      </Text>
     </>
   );
 }
