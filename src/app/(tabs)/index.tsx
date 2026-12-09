@@ -5,8 +5,8 @@ import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native'
 import Animated, { Easing, FadeInDown, ReduceMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { BrandLogo } from '@/components/brand-logo';
 import { CardCarousel, type CarouselItem } from '@/components/card-carousel';
-import { NyamMark } from '@/components/nyam/nyam-mark';
 import type { NyamPeekHandle } from '@/components/nyam/nyam-peek';
 import { NyamScene } from '@/components/nyam-scene';
 import { StreakCard } from '@/components/streak-card';
@@ -180,13 +180,9 @@ export default function HomeScreen() {
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.column}>
-          <View style={styles.header}>
-            <View accessibilityLabel="FullyFilled" accessibilityRole="header" accessible style={styles.brand}>
-              <NyamMark size={44} />
-              <Text color={colors.primaryDeep} variant="h1">
-                FullyFilled
-              </Text>
-            </View>
+          {/* Tinggi 40 menyamai tinggi baris header sebelumnya (ikon 44 dikurangi ruang optiknya). */}
+          <View accessibilityRole="header" style={styles.header}>
+            <BrandLogo height={40} />
           </View>
 
           <Animated.View entering={ENTER} style={{ gap: 12, marginTop: 20 }}>
@@ -222,8 +218,7 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.background },
   column: { width: '100%', maxWidth: COLUMN, alignSelf: 'center', paddingHorizontal: 20 },
   wide: { width: '100%', maxWidth: COLUMN, alignSelf: 'center' },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  brand: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
   cardIcon: {
     width: 32,
     height: 32,
