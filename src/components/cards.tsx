@@ -1,3 +1,4 @@
+import { Image } from 'expo-image';
 import { Dumbbell, Map as MapIcon, Navigation, SquarePlus, Trees } from 'lucide-react-native';
 import type { LucideIcon } from 'lucide-react-native';
 import { View } from 'react-native';
@@ -35,23 +36,19 @@ export function MenuCard({ recipe, onPress }: { recipe: Recipe; onPress: () => v
       onPress={onPress}
       style={[
         cardSurface,
-        { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 12, borderRadius: radius.xl },
+        { flexDirection: 'row', alignItems: 'center', gap: 16, padding: 12, borderRadius: radius.xl },
       ]}
       testID={`menu-${recipe.id}`}
     >
-      <View
-        style={{
-          width: 80,
-          height: 86,
-          borderRadius: radius.lg,
-          alignItems: 'center',
-          justifyContent: 'center',
-          backgroundColor: tones[recipe.tone].bg,
-        }}
-      >
-        <Text style={{ fontSize: 40, lineHeight: 50 }}>{recipe.emoji}</Text>
-      </View>
-      <View style={{ flex: 1, gap: 5 }}>
+      {/* Foto 4:3, sudut 8: lebih kecil dari sudut kartu (16) dikurangi padding (12) agar tetap sejajar. */}
+      <Image
+        accessible={false}
+        contentFit="cover"
+        source={recipe.image}
+        style={{ width: 96, height: 72, borderRadius: radius.sm, backgroundColor: tones[recipe.tone].bg }}
+        transition={150}
+      />
+      <View style={{ flex: 1, gap: 4 }}>
         <Text variant="h3">{recipe.name}</Text>
         <Text color={colors.mutedForeground} variant="caption">
           {summary}
@@ -88,7 +85,7 @@ export function PlaceCard({ place, onRoute }: { place: Place; onRoute: () => voi
       >
         <Icon color={tone.fg} size={26} strokeWidth={2.2} />
       </View>
-      <View style={{ flex: 1, gap: 3 }}>
+      <View style={{ flex: 1, gap: 4 }}>
         <Text variant="bodyStrong">{place.name}</Text>
         <Text color={colors.mutedForeground} variant="caption">
           {`${formatDistance(place.distanceMeters)} · jalan ±${buildRoute(place).minutes} mnt`}
@@ -141,7 +138,7 @@ export function TrailCard({ trail, onRoute }: { trail: Trail; onRoute?: () => vo
       >
         <MapIcon color={tone.fg} size={26} strokeWidth={2.2} />
       </View>
-      <View style={{ flex: 1, gap: 3 }}>
+      <View style={{ flex: 1, gap: 4 }}>
         <Text variant="bodyStrong">{trail.name}</Text>
         {facts.length > 0 ? (
           <Text color={colors.mutedForeground} variant="caption">
@@ -153,7 +150,7 @@ export function TrailCard({ trail, onRoute }: { trail: Trail; onRoute?: () => vo
             {meta.join(' · ')}
           </Text>
         ) : null}
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 2 }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 2 }}>
           {trail.priceIdr !== null ? <Badge label={rupiah(trail.priceIdr)} tone="sun" /> : null}
           {trail.theme ? <Badge label={trail.theme} tone="sky" /> : null}
         </View>

@@ -12,7 +12,7 @@ import type { ProgressState } from '@/hooks/use-progress-today';
 /** Kartu "Jalan hari ini" di beranda: jarak menuju target harian + kalori terbakar. */
 export function ProgressCard({ state }: { state: ProgressState }) {
   return (
-    <Card style={{ gap: 10 }} testID="progress-card">
+    <Card style={{ gap: 12 }} testID="progress-card">
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <Footprints color={colors.primary} size={20} strokeWidth={2.4} />
         <Text style={{ flex: 1 }} variant="h3">

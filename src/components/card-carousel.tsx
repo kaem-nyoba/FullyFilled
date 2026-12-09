@@ -11,7 +11,7 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { PressableScale } from '@/components/ui/pressable-scale';
-import { colors, gradients, shadows } from '@/constants/theme';
+import { colors, gradients, radius, shadows } from '@/constants/theme';
 
 export type CarouselItem = {
   key: string;
@@ -79,7 +79,7 @@ export function CardCarousel({
           contentContainerStyle={{
             paddingHorizontal: SIDE,
             paddingTop: 4,
-            paddingBottom: 18,
+            paddingBottom: 20,
             gap: GAP,
           }}
           decelerationRate="fast"
@@ -96,13 +96,13 @@ export function CardCarousel({
               disabled={!item.onPress}
               key={item.key}
               onPress={item.onPress}
-              style={{ width: cardWidth, borderRadius: 24, boxShadow: shadows.soft }}
+              style={{ width: cardWidth, borderRadius: radius.xl, boxShadow: shadows.soft }}
             >
               <LinearGradient
                 colors={gradients.primary}
                 end={{ x: 1, y: 1 }}
                 start={{ x: 0, y: 0 }}
-                style={{ height: cardHeight, borderRadius: 24, padding: 16, overflow: 'hidden' }}
+                style={{ height: cardHeight, borderRadius: radius.xl, padding: 16, overflow: 'hidden' }}
               >
                 {item.children}
               </LinearGradient>
@@ -115,7 +115,7 @@ export function CardCarousel({
       <View
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
-        style={{ flexDirection: 'row', justifyContent: 'center', gap: 6 }}
+        style={{ flexDirection: 'row', justifyContent: 'center', gap: 8 }}
       >
         {width > 0
           ? items.map((item, index) => (

@@ -21,7 +21,7 @@ export type CardProps = {
 export function Card({ children, radius: corner = radius.xl, style, testID }: CardProps) {
   return (
     <View
-      style={[cardSurface, { borderRadius: corner, padding: 16, gap: 10 }, style]}
+      style={[cardSurface, { borderRadius: corner, padding: 16, gap: 12 }, style]}
       testID={testID}
     >
       {children}

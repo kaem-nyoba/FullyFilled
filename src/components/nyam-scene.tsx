@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import Svg, { Circle, Defs, G, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 
 import { NyamPeek, type NyamPeekHandle } from '@/components/nyam/nyam-peek';
-import { shadows } from '@/constants/theme';
+import { radius, shadows } from '@/constants/theme';
 
 export type DayPeriod = 'pagi' | 'siang' | 'malam';
 
@@ -141,12 +141,12 @@ export function NyamScene({ width, ref }: NyamSceneProps) {
 
   return (
     // Bayangan di pembungkus luar, karena `overflow: hidden` di dalam akan memotongnya.
-    <View style={{ borderRadius: 28, boxShadow: shadows.soft }}>
+    <View style={{ borderRadius: radius.xl, boxShadow: shadows.soft }}>
       <View
         accessibilityLabel={LABELS[period]}
         accessibilityRole="image"
         accessible
-        style={{ width, height, borderRadius: 28, overflow: 'hidden' }}
+        style={{ width, height, borderRadius: radius.xl, overflow: 'hidden' }}
         testID={`nyam-scene-${period}`}
       >
         <Sky period={period} />

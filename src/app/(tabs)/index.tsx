@@ -51,7 +51,7 @@ function HistoryCard({ icon: Icon, title, value, note, share }: HistoryEntry) {
           {title}
         </Text>
       </View>
-      <View style={{ gap: 6 }}>
+      <View style={{ gap: 8 }}>
         <Text adjustsFontSizeToFit color={colors.primaryForeground} numberOfLines={1} variant="h1">
           {value}
         </Text>
@@ -187,7 +187,7 @@ export default function HomeScreen() {
           <View style={styles.header}>
             <View accessibilityLabel="FullyFilled" accessibilityRole="header" accessible style={styles.brand}>
               <NyamMark size={44} />
-              <Text color={colors.primaryDeep} style={styles.brandText} variant="h1">
+              <Text color={colors.primaryDeep} variant="h1">
                 FullyFilled
               </Text>
             </View>
@@ -204,7 +204,6 @@ export default function HomeScreen() {
               accessibilityRole="header"
               adjustsFontSizeToFit
               numberOfLines={1}
-              style={styles.greeting}
               variant="display"
             >
               {`Hai, ${name}!`}
@@ -234,10 +233,7 @@ const styles = StyleSheet.create({
   column: { width: '100%', maxWidth: COLUMN, alignSelf: 'center', paddingHorizontal: 20 },
   wide: { width: '100%', maxWidth: COLUMN, alignSelf: 'center' },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  brand: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  // Judul besar: tracking sedikit dirapatkan supaya huruf tidak terasa renggang.
-  brandText: { letterSpacing: -0.3 },
-  greeting: { letterSpacing: -0.6 },
+  brand: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   cardIcon: {
     width: 32,
     height: 32,

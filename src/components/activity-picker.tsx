@@ -49,9 +49,9 @@ export function ActivityPicker({
               onPress={() => onChange(item.activity)}
               style={{
                 alignItems: 'center',
-                gap: 3,
+                gap: 4,
                 paddingVertical: 12,
-                paddingHorizontal: 6,
+                paddingHorizontal: 8,
                 borderRadius: radius.lg,
                 borderWidth: 1.25,
                 borderColor: on ? colors.primary : colors.border,

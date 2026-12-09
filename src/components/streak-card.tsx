@@ -3,7 +3,7 @@ import { Check, Flame } from 'lucide-react-native';
 import { View } from 'react-native';
 
 import { Text } from '@/components/ui/text';
-import { colors, gradients, shadows } from '@/constants/theme';
+import { colors, gradients, radius, shadows } from '@/constants/theme';
 
 /**
  * Sementara masih angka tetap di frontend. Nantinya dihitung dari semua aktivitas di aplikasi:
@@ -19,22 +19,28 @@ export function StreakCard() {
     <View
       accessibilityLabel={`Activity streaks: ${STREAK_DAYS} hari berturut-turut. Aktif ${DONE_THIS_WEEK} dari 7 hari minggu ini.`}
       accessible
-      style={{ borderRadius: 26, boxShadow: shadows.glow }}
+      style={{ borderRadius: radius.xl, boxShadow: shadows.glow }}
       testID="streak-card"
     >
       <LinearGradient
         colors={gradients.hero}
         end={{ x: 1, y: 1 }}
         start={{ x: 0, y: 0 }}
-        style={{ borderRadius: 26, paddingHorizontal: 16, paddingVertical: 14, gap: 12 }}
+        style={{ borderRadius: radius.xl, paddingHorizontal: 16, paddingVertical: 16, gap: 12 }}
       >
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <View style={{ flex: 1, gap: 2 }}>
             <Text color="rgba(255,255,255,0.85)" variant="label">
               Activity Streaks
             </Text>
-            <Text color={colors.primaryForeground} variant="h1">
-              {`${STREAK_DAYS} hari berturut-turut`}
+            <Text
+              color={colors.primaryForeground}
+              // Nunito Black lebih lebar; 22 pt muat satu baris di samping ikon api pada HP 360 pt.
+              style={{ fontSize: 22, lineHeight: 28 }}
+              variant="h1"
+            >
+              {/* Tanda hubung tak-putus (U+2011) supaya kata ulang tidak terbelah di dua baris. */}
+              {`${STREAK_DAYS} hari berturut‑turut`}
             </Text>
           </View>
           <View

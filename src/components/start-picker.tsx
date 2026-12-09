@@ -55,15 +55,15 @@ export function StartPicker({
       : [currentMarker];
 
   return (
-    <View style={{ gap: 6 }}>
+    <View style={{ gap: 8 }}>
       <PressableScale
         accessibilityLabel={`Titik awal: ${locating ? 'sedang mencari lokasi' : label}. Ketuk untuk mengganti.`}
         accessibilityRole="button"
         onPress={() => setOpen(true)}
         style={{
-          gap: 10,
+          gap: 12,
           padding: 8,
-          borderRadius: radius.xl + 8,
+          borderRadius: radius.xl,
           backgroundColor: colors.background,
           borderWidth: 1,
           borderColor: colors.border,
@@ -84,7 +84,7 @@ export function StartPicker({
             viewKey={`start-mini-${center.lat},${center.lng}`}
           />
         )}
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 6 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 8 }}>
           <Icon color={colors.primary} size={18} strokeWidth={2.4} />
           <View style={{ flex: 1 }}>
             <Text color={colors.mutedForeground} variant="caption">
@@ -96,8 +96,8 @@ export function StartPicker({
           </View>
           <View
             style={{
-              paddingVertical: 6,
-              paddingHorizontal: 14,
+              paddingVertical: 8,
+              paddingHorizontal: 16,
               borderRadius: radius.full,
               backgroundColor: colors.primarySoft,
             }}
@@ -115,7 +115,7 @@ export function StartPicker({
       ) : null}
 
       <Sheet onClose={close} testID="start-sheet" visible={open}>
-        <View style={{ gap: 10 }}>
+        <View style={{ gap: 12 }}>
           <Text accessibilityRole="header" variant="h3">
             Mulai dari mana?
           </Text>
@@ -144,7 +144,7 @@ export function StartPicker({
                 elevation: 4,
                 flexDirection: 'row',
                 alignItems: 'center',
-                gap: 6,
+                gap: 8,
                 paddingVertical: 8,
                 paddingHorizontal: 12,
                 borderRadius: radius.full,

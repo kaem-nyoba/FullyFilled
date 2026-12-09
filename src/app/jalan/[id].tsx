@@ -256,7 +256,7 @@ function WalkSessionView({ walk, onLeave }: { walk: ActiveWalk; onLeave: () => v
       </View>
 
       <View style={[styles.top, { top: insets.top + 12 }]}>
-        <Card style={{ gap: 10 }} testID="walk-stats">
+        <Card style={{ gap: 12 }} testID="walk-stats">
           <Text numberOfLines={1} variant="h3">
             {`${activityLabel} ke ${destination.name}`}
           </Text>
@@ -275,7 +275,7 @@ function WalkSessionView({ walk, onLeave }: { walk: ActiveWalk; onLeave: () => v
 
       <View style={[styles.bottom, { bottom: insets.bottom + 16 }]}>
         {phase.kind === 'denied' ? (
-          <Card style={{ gap: 6 }}>
+          <Card style={{ gap: 8 }}>
             <Text variant="h3">Lokasi belum diizinkan</Text>
             <Text color={colors.mutedForeground}>
               Mode jalan butuh lokasimu untuk melacak jarak. Izinkan akses lokasi, lalu mulai lagi.
@@ -283,7 +283,7 @@ function WalkSessionView({ walk, onLeave }: { walk: ActiveWalk; onLeave: () => v
             <Button label="Kembali" onPress={onLeave} variant="white" />
           </Card>
         ) : phase.kind === 'finish-failed' ? (
-          <Card style={{ gap: 6 }}>
+          <Card style={{ gap: 8 }}>
             <Text variant="h3">Kamu sampai, tapi belum tercatat</Text>
             <Text color={colors.mutedForeground}>{phase.message}</Text>
             <Button
@@ -396,7 +396,7 @@ function Finished({
 }
 
 const styles = StyleSheet.create({
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10, padding: 24 },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, padding: 24 },
   top: { position: 'absolute', left: 16, right: 16 },
   bottom: { position: 'absolute', left: 16, right: 16, gap: 8 },
 });

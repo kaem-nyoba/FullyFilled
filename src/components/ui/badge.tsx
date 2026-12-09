@@ -9,7 +9,7 @@ export function Badge({ label, tone = 'primary' }: { label: string; tone?: Tone 
       style={{
         alignSelf: 'flex-start',
         paddingHorizontal: 12,
-        paddingVertical: 5,
+        paddingVertical: 4,
         borderRadius: radius.full,
         backgroundColor: tones[tone].bg,
       }}

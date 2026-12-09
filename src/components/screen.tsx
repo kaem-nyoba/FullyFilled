@@ -135,8 +135,8 @@ const column = { width: '100%', maxWidth: 520, alignSelf: 'center' } as const;
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.background },
   flex: { flex: 1 },
-  content: { ...column, paddingHorizontal: 20, gap: 14 },
-  footer: { ...column, paddingHorizontal: 20, paddingTop: 10, gap: 10 },
+  content: { ...column, paddingHorizontal: 20, gap: 16 },
+  footer: { ...column, paddingHorizontal: 20, paddingTop: 12, gap: 12 },
   topBar: { position: 'absolute', top: 0, left: 0, right: 0 },
   header: {
     ...column,

@@ -1,7 +1,11 @@
 import { Alert, Platform } from 'react-native';
 
+import { toTitleCase } from '@/utils/title-case';
+
 /** `Alert` tidak berfungsi di web, jadi web memakai dialog bawaan browser. */
-export function notify(title: string, message: string): void {
+export function notify(rawTitle: string, rawMessage: string): void {
+  const title = toTitleCase(rawTitle);
+  const message = toTitleCase(rawMessage);
   if (Platform.OS === 'web') {
     globalThis.alert(`${title}\n\n${message}`);
     return;
@@ -10,17 +14,19 @@ export function notify(title: string, message: string): void {
 }
 
 export function confirmAction(
-  title: string,
-  message: string,
+  rawTitle: string,
+  rawMessage: string,
   confirmLabel: string,
   onConfirm: () => void,
 ): void {
+  const title = toTitleCase(rawTitle);
+  const message = toTitleCase(rawMessage);
   if (Platform.OS === 'web') {
     if (globalThis.confirm(`${title}\n\n${message}`)) onConfirm();
     return;
   }
   Alert.alert(title, message, [
     { text: 'Batal', style: 'cancel' },
-    { text: confirmLabel, style: 'destructive', onPress: onConfirm },
+    { text: toTitleCase(confirmLabel), style: 'destructive', onPress: onConfirm },
   ]);
 }

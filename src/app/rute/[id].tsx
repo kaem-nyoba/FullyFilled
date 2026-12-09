@@ -92,7 +92,7 @@ export default function RouteScreen() {
   const backToList = () => (router.canGoBack() ? router.back() : router.replace('/sekitar'));
 
   const heading = (
-    <View style={{ gap: 10 }}>
+    <View style={{ gap: 12 }}>
       <View style={{ gap: 2 }}>
         <Text accessibilityRole="header" center variant="h1">
           {destination ? `Rute ke ${destination.name}` : 'Rute'}
@@ -168,7 +168,7 @@ export default function RouteScreen() {
                 flexDirection: 'row',
                 alignItems: 'center',
                 gap: 12,
-                padding: 14,
+                padding: 16,
                 borderRadius: radius.lg,
               },
             ]}

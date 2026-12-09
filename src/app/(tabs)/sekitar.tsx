@@ -13,7 +13,7 @@ import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/skeleton';
 import { Segmented } from '@/components/ui/segmented';
 import { Text } from '@/components/ui/text';
-import { colors } from '@/constants/theme';
+import { colors, radius } from '@/constants/theme';
 import {
   distanceBetweenM,
   formatDistance,
@@ -135,8 +135,8 @@ function SportMode({
         viewKey={`${origin.lat},${origin.lng}`}
       />
       {target ? (
-        <Card style={{ gap: 10 }} testID="target-card">
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <Card style={{ gap: 12 }} testID="target-card">
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <Flag color={colors.accent} size={20} strokeWidth={2.4} />
             <View style={{ flex: 1, gap: 2 }}>
               <Text variant="bodyStrong">Titik akhir sudah dipilih</Text>
@@ -174,9 +174,9 @@ function TrailSection({ origin, onOpenPoint }: { origin: MapPoint; onOpenPoint: 
         title="Trek wisata jalan kaki"
       />
       {trails.status === 'loading' ? (
-        <View style={{ gap: 10 }} testID="trails-loading">
-          <Skeleton height={92} radius={24} />
-          <Skeleton height={92} radius={24} />
+        <View style={{ gap: 12 }} testID="trails-loading">
+          <Skeleton height={92} radius={radius.xl} />
+          <Skeleton height={92} radius={radius.xl} />
         </View>
       ) : trails.status === 'unavailable' ? (
         <Card testID="trails-unavailable">

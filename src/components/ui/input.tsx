@@ -4,6 +4,7 @@ import { Pressable, TextInput, View, type TextInputProps } from 'react-native';
 
 import { Text } from '@/components/ui/text';
 import { colors, fonts, radius, shadows } from '@/constants/theme';
+import { toTitleCase } from '@/utils/title-case';
 
 export type InputProps = Omit<TextInputProps, 'style' | 'secureTextEntry'> & {
   label: string;
@@ -22,6 +23,7 @@ export function Input({
   onFocus,
   onBlur,
   testID,
+  placeholder,
   ...inputProps
 }: InputProps) {
   const [focused, setFocused] = useState(false);
@@ -29,14 +31,14 @@ export function Input({
   const borderColor = error ? colors.destructive : focused ? colors.ring : colors.border;
 
   return (
-    <View style={{ gap: 7 }}>
+    <View style={{ gap: 8 }}>
       <Text variant="label">{label}</Text>
       <View
         style={{
           height: 54,
           flexDirection: 'row',
           alignItems: 'center',
-          gap: 10,
+          gap: 12,
           paddingHorizontal: 16,
           borderRadius: radius.md,
           backgroundColor: colors.background,
@@ -48,6 +50,7 @@ export function Input({
         {Icon ? <Icon color={colors.mutedForeground} size={20} strokeWidth={2.2} /> : null}
         <TextInput
           accessibilityLabel={label}
+          placeholder={placeholder ? toTitleCase(placeholder) : undefined}
           placeholderTextColor={colors.mutedForeground}
           secureTextEntry={secure && hidden}
           style={{
@@ -87,7 +90,7 @@ export function Input({
         ) : null}
       </View>
       {error ? (
-        <View accessibilityLiveRegion="polite" style={{ flexDirection: 'row', gap: 6 }}>
+        <View accessibilityLiveRegion="polite" style={{ flexDirection: 'row', gap: 8 }}>
           <CircleAlert color={colors.destructive} size={15} style={{ marginTop: 1 }} />
           <Text color={colors.destructive} style={{ flex: 1 }} variant="caption">
             {error}
