@@ -15,7 +15,7 @@ export function OsmMap(props: OsmMapProps) {
   const frameRef = useRef<HTMLIFrameElement>(null);
   const mapId = useId();
   const [ready, setReady] = useState(false);
-  const [html] = useState(() => buildLeafletHtml(mapId, props.center));
+  const [html] = useState(() => buildLeafletHtml(mapId, props.center, props.preview));
   // Callback terbaru disimpan di ref, supaya pesan dari peta selalu memanggil versi terbaru.
   const callbacks = useRef(props);
   useEffect(() => {
@@ -44,7 +44,13 @@ export function OsmMap(props: OsmMapProps) {
   return (
     <View
       accessibilityLabel={accessibilityLabel}
-      style={{ height, borderRadius: radius.xl, overflow: 'hidden' }}
+      style={{
+        height,
+        borderRadius: radius.xl,
+        overflow: 'hidden',
+        // Pratinjau tidak menerima sentuhan: ketukan diteruskan ke kartu di sekitarnya.
+        pointerEvents: props.preview ? 'none' : 'auto',
+      }}
       testID={testID}
     >
       <iframe
