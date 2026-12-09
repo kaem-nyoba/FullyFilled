@@ -149,13 +149,14 @@ export default function HomeScreen() {
   const nearest = parks[0];
   const walkMinutes = nearest ? buildRoute(nearest).minutes : 0;
   const weeks = weeksToGoal(profile.currentKg, profile.goalKg);
-  const ideas = recommendMeals(profile.ingredients, profile.restrictions);
+  const ideas = recommendMeals([], profile.restrictions);
 
   const openNearestRoute = () => {
     if (nearest) router.push({ pathname: '/rute/[id]', params: { id: nearest.id } });
   };
 
-  const hasIngredients = profile.ingredients.length > 0;
+  // Pilihan bahan sudah dihapus (revisi R1); bagian "Rencana hari ini" dirapikan di R6.
+  const hasIngredients = false;
   const cooked = chosenMeal?.date === todayKey();
   const done = Number(hasIngredients) + Number(cooked);
 
@@ -207,7 +208,7 @@ export default function HomeScreen() {
       <ListRow
         icon={Check}
         onPress={() => router.navigate('/target')}
-        subtitle={hasIngredients ? profile.ingredients.join(', ') : 'Belum ada yang dipilih'}
+        subtitle="Belum ada yang dipilih"
         title="Pilih bahan"
         tone="primary"
         trailing={hasIngredients ? 'Selesai' : 'Pilih'}

@@ -70,7 +70,7 @@ export default function MealsScreen() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const meals = useMemo(
-    () => (profile ? recommendMeals(profile.ingredients, profile.restrictions) : []),
+    () => (profile ? recommendMeals([], profile.restrictions) : []),
     [profile],
   );
   const selected = meals.find((meal) => meal.recipe.id === selectedId) ?? null;
@@ -148,11 +148,6 @@ export default function MealsScreen() {
           value={query}
         />
       </View>
-
-      <SectionTitle action="Ubah" onAction={() => router.navigate('/target')} title="Bahanmu" />
-      <Text color={colors.mutedForeground}>
-        {profile.ingredients.length > 0 ? profile.ingredients.join(', ') : 'Belum ada bahan dipilih'}
-      </Text>
 
       <SectionTitle title="Saring menu" />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>

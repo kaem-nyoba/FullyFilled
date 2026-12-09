@@ -39,7 +39,7 @@ export default function RecipeScreen() {
     );
   }
 
-  const owned = profile?.ingredients ?? [];
+  const owned: string[] = [];
   const meal = describeMeal(recipe, owned);
   const saved = favorites.meals.includes(recipe.id);
   // Menu lain yang paling banyak berbagi bahan dan tidak kena pantangan.

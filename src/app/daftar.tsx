@@ -54,7 +54,7 @@ export default function RegisterScreen() {
   };
 
   return (
-    <Screen back testID="register" title="Daftar" tone="auth">
+    <Screen back testID="register" title="Daftar">
       <NyamHeadline
         message="Satu menit saja, sisanya Nyam yang bantu."
         mood="happy"

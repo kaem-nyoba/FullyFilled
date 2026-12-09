@@ -21,7 +21,7 @@ export default function FavoritesScreen() {
 
   const meals = favorites.meals.flatMap((id) => {
     const recipe = findRecipeById(id);
-    return recipe ? [describeMeal(recipe, profile?.ingredients ?? [])] : [];
+    return recipe ? [describeMeal(recipe, [])] : [];
   });
   const places = favorites.places.flatMap((id) => findPlaceById(id) ?? []);
   const empty = meals.length + places.length === 0;

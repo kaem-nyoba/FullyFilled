@@ -25,7 +25,6 @@ export default function WelcomeScreen() {
       }
       testID="welcome"
       title="Kenalan"
-      tone="auth"
     >
       <BubbleHero mood="cheer" />
       <Text accessibilityRole="header" center variant="display">
