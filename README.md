@@ -89,7 +89,7 @@ Semua panggilan API dari aplikasi lewat [`src/services/ApiService.ts`](src/servi
 | `register()`, `login()`, `me()`, `updateProfile()` | `/auth/*`, `/me`, `/me/profile` | Sendiri | Masuk, Daftar, Target |
 | `estimateWalk()` | `POST /walk-plans/estimate` | Sendiri (rute dari OSRM) | Rute |
 | `terrain()` | `POST /walk-plans/terrain` | Sendiri (elevasi Open-Meteo) | Rute (badge trek) |
-| `createWalkPlan()`, `listWalkPlans()`, `completeWalkPlan()` | `/walk-plans` | Sendiri | Rute, Rencanamu |
+| `createWalkPlan()`, `listWalkPlans()` | `/walk-plans` | Sendiri | Rute (simpan rencana), Rencanamu |
 | `progressToday()` | `GET /progress/today` | Sendiri | Beranda |
 | `trails()` | `GET /trails` | **Kelompok Salma** (NusaJalur) lewat backend | Sekitar → Wisata |
 | `nutrition()` | `GET /nutrition?q=` | **Kelompok Dani** (Intakely, USDA) lewat backend | Ide Makan, Resep |
