@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 
 import type { RecipeItem } from '@/data/recipes';
 import { ApiService, type NutrientsPer100g } from '@/services/ApiService';
+import { readCache, writeCache } from '@/services/cache';
 
 export type Nutrients = {
   caloriesKcal: number;
@@ -24,19 +25,34 @@ export type NutritionState =
 type Food = { usdaName: string; per100g: NutrientsPer100g } | null;
 
 /**
- * Hasil pencarian USDA per kata kunci, disimpan selama aplikasi berjalan supaya membuka menu
- * yang sama tidak memanggil API lagi. Hanya jawaban yang berhasil yang disimpan.
+ * Hasil pencarian USDA per kata kunci. Disimpan di memori (selama aplikasi berjalan) dan di HP,
+ * jadi menu yang pernah dibuka tetap menampilkan gizi walau API Dani atau internet sedang mati.
+ * Hanya jawaban yang berhasil yang disimpan.
  */
 const foodCache = new Map<string, Food>();
+/** Data gizi USDA jarang berubah, jadi cadangan di HP berlaku 30 hari. */
+const CACHE_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 
 async function findFood(query: string, signal: AbortSignal): Promise<Food> {
   const cached = foodCache.get(query);
   if (cached !== undefined) return cached;
-  const result = await ApiService.nutrition(query, signal);
-  const match = result.items.find((food) => typeof food.per100g.caloriesKcal === 'number');
-  const food = match ? { usdaName: match.name, per100g: match.per100g } : null;
-  foodCache.set(query, food);
-  return food;
+  try {
+    const result = await ApiService.nutrition(query, signal);
+    const match = result.items.find((food) => typeof food.per100g.caloriesKcal === 'number');
+    const food = match ? { usdaName: match.name, per100g: match.per100g } : null;
+    foodCache.set(query, food);
+    void writeCache(`nutrition:${query}`, food);
+    return food;
+  } catch (error) {
+    if (signal.aborted) throw error;
+    // API mati: pakai cadangan di HP kalau menu ini pernah dibuka.
+    const stored = await readCache<Food>(`nutrition:${query}`, CACHE_MAX_AGE_MS);
+    if (stored) {
+      foodCache.set(query, stored.value);
+      return stored.value;
+    }
+    throw error;
+  }
 }
 
 /** Gizi per 100 g × gram / 100. Nilai yang kosong dari USDA dihitung 0. */
@@ -64,9 +80,10 @@ function sum(a: Nutrients, b: Nutrients): Nutrients {
 /**
  * Gizi satu porsi menu, dari USDA lewat API kelompok Dani (dipanggil lewat backend kita).
  * Semua bahan ditanyakan sekaligus: batas API Dani 10 request/detik, satu menu 3–6 bahan.
- * Satu permintaan gagal → status "unavailable"; daftar menu tetap tampil.
+ * Satu permintaan gagal dan tidak ada cadangan → status "unavailable"; daftar menu tetap tampil.
+ * `reloadKey` diganti untuk memuat ulang.
  */
-export function useIngredientNutrition(items: readonly RecipeItem[]): NutritionState {
+export function useIngredientNutrition(items: readonly RecipeItem[], reloadKey = 0): NutritionState {
   const [state, setState] = useState<NutritionState>({ status: 'loading' });
   // String sebagai dependency, supaya efek tidak berjalan ulang hanya karena array baru.
   const key = items.map((item) => `${item.name}:${item.grams}:${item.usda}`).join('|');
@@ -97,9 +114,9 @@ export function useIngredientNutrition(items: readonly RecipeItem[]): NutritionS
       });
 
     return () => controller.abort();
-    // `key` mewakili isi `items`.
+    // `key` mewakili isi `items`; `reloadKey` diganti oleh tombol "Coba lagi".
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key]);
+  }, [key, reloadKey]);
 
   return state;
 }

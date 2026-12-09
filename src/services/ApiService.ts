@@ -15,6 +15,10 @@ export function setUnauthorizedHandler(handler: (() => void) | null) {
   onUnauthorized = handler;
 }
 const TIMEOUT_MS = 10000;
+/** Jeda sebelum mencoba ulang otomatis. */
+export const RETRY_DELAY_MS = 600;
+/** Kode status sementara yang layak dicoba ulang: terlalu banyak permintaan, atau server sibuk/mati. */
+const RETRYABLE_STATUS = new Set([429, 502, 503, 504]);
 
 export type LatLng = { lat: number; lng: number };
 
@@ -163,9 +167,42 @@ type RequestOptions = {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   body?: unknown;
   signal?: AbortSignal;
+  /** Berapa kali dicoba ulang otomatis untuk gangguan sementara. Bawaan: 1 untuk GET, 0 untuk lainnya. */
+  retries?: number;
 };
 
-async function request<T>(path: string, { method = 'GET', body, signal }: RequestOptions = {}): Promise<T> {
+const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/**
+ * Gangguan sementara (internet putus, 429, 502/503/504) boleh dicoba ulang; 4xx lain tidak.
+ * Timeout tidak diulang otomatis: pengguna sudah menunggu 10 detik, lebih baik langsung diberi tombol "Coba lagi".
+ */
+function isTransient(error: unknown): boolean {
+  return error instanceof ApiError && (error.code === 'NETWORK_ERROR' || RETRYABLE_STATUS.has(error.status));
+}
+
+/**
+ * Satu request dengan coba ulang otomatis untuk gangguan sementara. Dibatalkan pemanggil
+ * (layar ditutup) → berhenti tanpa mengulang. Hanya aman untuk request yang tidak mengubah data,
+ * karena itu bawaannya hanya GET.
+ */
+async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  const retries = options.retries ?? (options.method && options.method !== 'GET' ? 0 : 1);
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await requestOnce<T>(path, options);
+    } catch (error) {
+      if (attempt >= retries || options.signal?.aborted || !isTransient(error)) throw error;
+      await sleep(RETRY_DELAY_MS);
+      if (options.signal?.aborted) throw error;
+    }
+  }
+}
+
+async function requestOnce<T>(
+  path: string,
+  { method = 'GET', body, signal }: RequestOptions = {},
+): Promise<T> {
   // Batal kalau terlalu lama ATAU kalau pemanggil membatalkan (misalnya layar ditutup)
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
@@ -236,6 +273,7 @@ export const ApiService = {
       method: 'POST',
       body: { origin, destination, weightKg, ...body },
       signal,
+      retries: 1, // hanya menghitung, tidak mengubah data
     }),
 
   // --- Akun (JWT) ---
@@ -289,5 +327,6 @@ export const ApiService = {
       method: 'POST',
       body: { origin, destination },
       signal,
+      retries: 1, // hanya menghitung, tidak mengubah data
     }),
 };
