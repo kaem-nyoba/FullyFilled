@@ -219,6 +219,19 @@ Catatan jaringan STB: saat STB mendapat internet lewat Windows Internet Connecti
 (`192.168.137.1`) salah menjawab pertanyaan IPv6 untuk nama tanpa IPv6. Karena itu unduhan PocketBase
 di Dockerfile memakai `wget -4`, dan adapter Open-Meteo memanggil lewat IPv4 saja.
 
+### Backup database
+
+Data PocketBase ada di volume `pb-data` (`/pb/pb_data` di kontainer). Salin ke STB secara berkala,
+misalnya sekali sehari atau sebelum update, dari folder `backend/`:
+
+```bash
+docker compose cp pocketbase:/pb/pb_data ./backup/pb_data-$(date +%F)
+```
+
+Untuk memulihkan, matikan dulu kontainernya (`docker compose stop pocketbase`), salin balik folder
+backup ke `/pb/pb_data` dengan `docker compose cp`, lalu `docker compose start pocketbase`. Pantau
+beban STB dengan `docker stats` dan `free -h`. Database hanya berisi data uji.
+
 ---
 
 ## 6. Integrasi dengan kelompok lain
@@ -229,6 +242,22 @@ di Dockerfile memakai `wget -4`, dan adapter Open-Meteo memanggil lewat IPv4 saj
 | Kami memakai | Kelompok Dani | `GET /api/v1/ingredients` (partner key): info gizi bahan makanan | ✅ Terhubung |
 | Kami menyediakan | Semua kelompok | `POST /walk-plans/estimate`: rute, pace, dan kalori jalan/lari | ✅ Tersedia |
 | Kami menyediakan | Semua kelompok | `POST /walk-plans/terrain`: rekomendasi trek dari elevasi | ✅ Tersedia |
+
+### Kesepakatan tertulis
+
+| | Kelompok Salma (NusaJalur) | Kelompok Dani (Intakely) |
+|---|---|---|
+| **Base URL** | `https://matchabaobei.stei.fun/api/v1` | `https://jensenhuang.stei.fun` |
+| **Endpoint yang dipakai** | `GET /public/destinations-nearby`, `GET /public/measured-trails` | `GET /api/v1/ingredients?q=` |
+| **Format data** | JSON; kita ubah ke `{ places, trails }` (camelCase, meter, `lat`/`lng`) | JSON gizi USDA per 100 g; kita ubah ke `{ source, items[].per100g }` |
+| **Autentikasi** | Header `X-API-Key` (kunci dari Salma, di `.env`) | Header `X-API-Key` (partner key dari Dani, di `.env`) |
+| **Batas pemanggilan** | 10 request/detik per kunci | 10 request/detik per kunci |
+| **Kalau gagal** | `503 TRAILS_UNAVAILABLE`, fitur lain tetap jalan | `503 NUTRITION_UNAVAILABLE`, fitur lain tetap jalan |
+| **Kontak** | Kelompok `matchabaobei`, lewat API Registry kelas | Kelompok `jensenhuang`, lewat API Registry kelas |
+
+Untuk kelompok yang memakai API kita, kesepakatannya ada di
+[`PANDUAN-INTEGRASI.md`](PANDUAN-INTEGRASI.md): batas 10 request/detik per IP (lonjakan 20), satu
+API key per kelompok, kontak `inggrisbng2` lewat API Registry kelas.
 
 **API kelompok Salma** (NusaJalur, `https://matchabaobei.stei.fun/api/v1`). Endpoint kita
 `GET /api/trails?lat=&lng=&radiusM=&minKcal=&maxKcal=` memanggil dua endpoint publik Salma secara

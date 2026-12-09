@@ -8,7 +8,13 @@ export type MapPoint = { lat: number; lng: number };
 
 export type MapMarkerKind = 'origin' | 'destination' | 'place';
 
-export type MapMarker = MapPoint & { id: string; label: string; kind: MapMarkerKind };
+export type MapMarker = MapPoint & {
+  id: string;
+  label: string;
+  kind: MapMarkerKind;
+  /** Bila diisi (mis. "Ganti"): ketuk penanda membuka pop up label + tombol ini, yang mengirim event `marker`. */
+  action?: string;
+};
 
 export type MapState = {
   center: MapPoint;
@@ -54,6 +60,10 @@ export function buildLeafletHtml(mapId: string, initial: MapPoint, preview = fal
   .pin-destination { background: #FF7A59; width: 22px; height: 22px; }
   .pin-place { background: #0E7490; }
   .leaflet-control-attribution { font-size: 9px; }
+  .pick { display: flex; align-items: center; gap: 10px; font: 600 13px system-ui, sans-serif; color: #1F2937; }
+  .pick button { border: 0; border-radius: 999px; padding: 6px 12px; background: #D5F3DF; color: #15803D;
+    font: 700 12px system-ui, sans-serif; cursor: pointer; }
+  .leaflet-popup-content { margin: 8px 10px; }
 </style>
 </head>
 <body>
@@ -104,9 +114,26 @@ export function buildLeafletHtml(mapId: string, initial: MapPoint, preview = fal
 
     state.markers.forEach(function (m) {
       var marker = L.marker([m.lat, m.lng], { icon: pinIcon(m.kind), title: m.label }).addTo(layer);
-      marker.bindTooltip(m.label, { direction: 'top', offset: [0, -10] });
-      if (m.kind === 'place') {
-        marker.on('click', function () { send({ type: 'marker', id: m.id }); });
+      if (m.action) {
+        // Pop up: label + tombol aksi (mis. "Titik awal  [Ganti]").
+        var box = document.createElement('div');
+        box.className = 'pick';
+        var text = document.createElement('span');
+        text.textContent = m.label;
+        var button = document.createElement('button');
+        button.textContent = m.action;
+        button.onclick = function () {
+          map.closePopup();
+          send({ type: 'marker', id: m.id });
+        };
+        box.appendChild(text);
+        box.appendChild(button);
+        marker.bindPopup(box, { closeButton: false, offset: [0, -8] });
+      } else {
+        marker.bindTooltip(m.label, { direction: 'top', offset: [0, -10] });
+        if (m.kind === 'place') {
+          marker.on('click', function () { send({ type: 'marker', id: m.id }); });
+        }
       }
       points.push([m.lat, m.lng]);
     });

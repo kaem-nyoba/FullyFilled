@@ -65,7 +65,7 @@ export function useStartLocation(): StartLocation {
           status: 'ready',
           origin: USER_LOCATION,
           label: 'Titik bawaan (Bandung)',
-          notice: `${reason} Ketuk "Ganti" lalu tandai titik awalmu di peta.`,
+          notice: `${reason} Matikan "Gunakan lokasi saat ini" di peta, lalu tandai titik awalmu.`,
         });
       });
 

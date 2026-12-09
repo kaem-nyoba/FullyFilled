@@ -26,25 +26,23 @@ import { Nyam } from '@/components/nyam';
 import { OsmMap, type MapMarker } from '@/components/osm-map';
 import { Screen } from '@/components/screen';
 import { Skeleton } from '@/components/skeleton';
-import { StartPicker } from '@/components/start-picker';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, cardSurface } from '@/components/ui/card';
+import { Sheet } from '@/components/ui/sheet';
 import { Text } from '@/components/ui/text';
-import { colors, radius, type Tone } from '@/constants/theme';
-import { formatDistance, USER_LOCATION } from '@/data/places';
+import { colors, radius, tones, type Tone } from '@/constants/theme';
+import { formatDistance } from '@/data/places';
 import { useRoute } from '@/hooks/use-route';
 import { useStartLocation } from '@/hooks/use-start-location';
 import { useTerrain } from '@/hooks/use-terrain';
 import { useWalkSession } from '@/hooks/use-walk-session';
-import type { ActivityType } from '@/services/ApiService';
+import type { ActivityType, SavedWalkPlan } from '@/services/ApiService';
 import {
   CUSTOM_DESTINATION_ID,
   destinationFromParams,
   type RouteStepKind,
 } from '@/services/route-service';
 import { useAppState } from '@/state/app-state';
-import { putActiveWalk } from '@/state/walk-store';
 
 const STEP_ICONS: Record<RouteStepKind, LucideIcon> = {
   straight: ArrowUp,
@@ -54,30 +52,32 @@ const STEP_ICONS: Record<RouteStepKind, LucideIcon> = {
 
 type TerrainLevel = 'flat' | 'moderate' | 'hilly';
 
+/** Hasil tombol "Simpan rencana", ditampilkan di pop up. */
+type SaveResult = { kind: 'saved'; plan: SavedWalkPlan } | { kind: 'failed'; message: string };
+
 const TERRAIN_TONES: Record<TerrainLevel, Tone> = {
   flat: 'primary',
   moderate: 'sun',
   hilly: 'accent',
 };
 
-const TERRAIN_BADGES: Record<TerrainLevel, string> = {
-  flat: 'Rute landai · cocok untuk trek',
-  moderate: 'Ada tanjakan',
-  hilly: 'Rute berbukit',
+/** Kesimpulan keadaan trek di kotak besar: "RUTE DATAR", "RUTE MENANJAK", "RUTE BERBUKIT". */
+const TERRAIN_TITLES: Record<TerrainLevel, string> = {
+  flat: 'DATAR',
+  moderate: 'MENANJAK',
+  hilly: 'BERBUKIT',
 };
 
 const TERRAIN_MESSAGES: Record<TerrainLevel, string> = {
-  flat: 'Rute yang kamu pilih cenderung datar, jadi nyaman untuk jalan santai maupun lari.',
-  moderate:
-    'Rute yang kamu pilih punya beberapa tanjakan dan turunan. Aktivitasmu akan terasa sedikit lebih berat.',
-  hilly:
-    'Rute yang kamu pilih memiliki elevasi yang tidak rata, ini akan memperberat aktivitasmu. Atur tempo dan istirahat bila perlu.',
+  flat: 'Jalurnya cenderung datar. Nyaman untuk jalan santai maupun lari.',
+  moderate: 'Ada beberapa tanjakan dan turunan. Aktivitasmu terasa sedikit lebih berat.',
+  hilly: 'Elevasinya naik-turun cukup banyak. Atur tempo dan istirahat bila perlu.',
 };
 
 export default function RouteScreen() {
   const router = useRouter();
   const { id, lat, lng } = useLocalSearchParams<{ id: string; lat?: string; lng?: string }>();
-  const { favorites, toggleFavorite, startChoice, setStartChoice } = useAppState();
+  const { favorites, toggleFavorite } = useAppState();
   // useMemo: objek tujuan hanya dibuat ulang bila parameternya berubah, supaya rute tidak dimuat ulang terus.
   const destination = useMemo(() => destinationFromParams(id, lat, lng), [id, lat, lng]);
   const isCustom = destination?.id === CUSTOM_DESTINATION_ID;
@@ -86,31 +86,13 @@ export default function RouteScreen() {
   const { state, retry } = useRoute(destination, origin);
   const terrain = useTerrain(destination, origin);
   const [activity, setActivity] = useState<ActivityType>('walk');
+  // Aktivitas yang rencananya sudah disimpan; tombol nonaktif sampai aktivitas diganti.
+  const [savedActivity, setSavedActivity] = useState<ActivityType | null>(null);
+  const [saveResult, setSaveResult] = useState<SaveResult | null>(null);
   const session = useWalkSession();
   const saved = favorites.places.includes(id);
 
   const backToList = () => (router.canGoBack() ? router.back() : router.replace('/sekitar'));
-
-  const heading = (
-    <View style={{ gap: 12 }}>
-      <View style={{ gap: 2 }}>
-        <Text accessibilityRole="header" center variant="h1">
-          {destination ? `Rute ke ${destination.name}` : 'Rute'}
-        </Text>
-        <Text center color={colors.mutedForeground} variant="caption">
-          {destination?.address ?? ''}
-        </Text>
-      </View>
-      <StartPicker
-        choice={startChoice}
-        label={start.status === 'ready' ? start.label : ''}
-        locating={start.status === 'locating'}
-        center={origin ?? { lat: destination?.lat ?? USER_LOCATION.lat, lng: destination?.lng ?? USER_LOCATION.lng }}
-        notice={start.status === 'ready' ? start.notice : undefined}
-        onChoose={setStartChoice}
-      />
-    </View>
-  );
 
   if (!destination || state.status === 'error') {
     return (
@@ -125,7 +107,6 @@ export default function RouteScreen() {
         testID="route-error"
         title="Rute"
       >
-        {heading}
         <NyamHeadline
           message={
             state.status === 'error' && destination
@@ -143,11 +124,10 @@ export default function RouteScreen() {
     return (
       <Screen
         back
-        footer={<Button disabled label="Mulai jalan" variant="soft" />}
+        footer={<Button disabled label="Simpan rencana" variant="soft" />}
         testID="route-loading"
         title="Rute"
       >
-        {heading}
         <Card style={{ alignItems: 'center', gap: 4 }}>
           <Nyam mood="run" width={236} />
           <Text center variant="h1">
@@ -155,7 +135,7 @@ export default function RouteScreen() {
           </Text>
           <Text center color={colors.mutedForeground}>
             {start.status === 'locating'
-              ? 'Izinkan akses lokasi, atau ganti titik awal di atas.'
+              ? 'Izinkan akses lokasi, atau pilih titik awal di tab Sekitar.'
               : 'Aku cek jalan kaki paling nyaman.'}
           </Text>
         </Card>
@@ -184,6 +164,31 @@ export default function RouteScreen() {
   const { route } = state;
   const selected =
     route.activities.find((item) => item.activity === activity) ?? route.activities[0];
+  const currentActivity: ActivityType = selected?.activity ?? 'walk';
+  const alreadySaved = savedActivity === currentActivity;
+  let saveLabel = 'Simpan rencana';
+  if (alreadySaved) saveLabel = 'Rencana tersimpan';
+  if (session.busy) saveLabel = 'Menyimpan…';
+  const activityLabel = selected?.label ?? 'Jalan santai';
+
+  // Simpan rencana olahraga ke akun pengguna (POST /walk-plans → koleksi walk_plans).
+  const savePlan = () => {
+    if (!origin) return;
+    session.start(
+      {
+        origin,
+        destination: { lat: destination.lat, lng: destination.lng },
+        destinationName: isCustom ? undefined : destination.name,
+        activity: currentActivity,
+      },
+      (plan) => {
+        setSavedActivity(currentActivity);
+        setSaveResult({ kind: 'saved', plan });
+      },
+      (message) => setSaveResult({ kind: 'failed', message }),
+    );
+  };
+
   const minutes = selected?.durationMin ?? route.minutes;
   const calories = selected?.caloriesKcal ?? route.caloriesKcal;
   const stats: Stat[] = [
@@ -203,7 +208,6 @@ export default function RouteScreen() {
       tone: 'accent',
     });
   }
-  const running = selected !== undefined && selected.activity !== 'walk';
   const markers: MapMarker[] = [
     {
       id: destination.id,
@@ -222,37 +226,10 @@ export default function RouteScreen() {
       back
       footer={
         <Button
-          disabled={session.busy || !origin}
-          label={session.busy ? 'Menyimpan…' : running ? 'Mulai lari' : 'Mulai jalan'}
-          onPress={() => {
-            if (!origin) return;
-            const target = { lat: destination.lat, lng: destination.lng };
-            session.start(
-              {
-                origin,
-                destination: target,
-                destinationName: isCustom ? undefined : destination.name,
-                activity: selected?.activity ?? 'walk',
-              },
-              (plan) => {
-                // Tanpa garis dari server (rute cadangan), pakai garis lurus awal → tujuan.
-                const geometry =
-                  route.geometry.length > 1
-                    ? route.geometry
-                    : [
-                        [origin.lng, origin.lat],
-                        [target.lng, target.lat],
-                      ];
-                putActiveWalk({
-                  plan,
-                  geometry,
-                  destination: { ...target, name: isCustom ? 'Titik akhir' : destination.name },
-                });
-                router.push({ pathname: '/jalan/[id]', params: { id: plan.id } });
-              },
-            );
-          }}
-          testID="start-walking"
+          disabled={session.busy || !origin || alreadySaved}
+          label={saveLabel}
+          onPress={savePlan}
+          testID="save-plan"
         />
       }
       right={
@@ -269,7 +246,6 @@ export default function RouteScreen() {
       testID="route-ready"
       title="Rute"
     >
-      {heading}
       <OsmMap
         accessibilityLabel={`Peta rute ke ${destination.name}`}
         center={{ lat: destination.lat, lng: destination.lng }}
@@ -281,12 +257,33 @@ export default function RouteScreen() {
         viewKey={`${route.geometry.length}:${destination.lat},${destination.lng}:${origin?.lat},${origin?.lng}`}
       />
       {terrain ? (
-        <Card style={{ gap: 8 }} testID="terrain">
-          <Badge label={TERRAIN_BADGES[terrain.level]} tone={TERRAIN_TONES[terrain.level]} />
-          <Text>{TERRAIN_MESSAGES[terrain.level]}</Text>
-          <Text color={colors.mutedForeground} variant="caption">
-            {`Total naik ${terrain.elevationGainM} m dan turun ${terrain.elevationLossM} m sepanjang ${formatDistance(route.distanceMeters)}. Data elevasi: Open-Meteo.com`}
-          </Text>
+        <Card style={{ flexDirection: 'row', alignItems: 'stretch', gap: 12 }} testID="terrain">
+          {/* Kotak besar: kesimpulan keadaan trek. */}
+          <View
+            style={{
+              width: 116,
+              justifyContent: 'center',
+              alignItems: 'center',
+              paddingVertical: 16,
+              paddingHorizontal: 8,
+              borderRadius: radius.lg,
+              backgroundColor: tones[TERRAIN_TONES[terrain.level]].bg,
+            }}
+          >
+            <Text center color={tones[TERRAIN_TONES[terrain.level]].fg} variant="label">
+              RUTE
+            </Text>
+            <Text center color={tones[TERRAIN_TONES[terrain.level]].fg} variant="h3">
+              {TERRAIN_TITLES[terrain.level]}
+            </Text>
+          </View>
+          {/* Kanan: penjelasan singkat. */}
+          <View style={{ flex: 1, gap: 8, justifyContent: 'center' }}>
+            <Text>{TERRAIN_MESSAGES[terrain.level]}</Text>
+            <Text color={colors.mutedForeground} variant="caption">
+              {`Elevation gain: ${terrain.elevationGainM} m\nElevation loss: ${terrain.elevationLossM} m`}
+            </Text>
+          </View>
         </Card>
       ) : null}
       {route.activities.length > 0 ? (
@@ -334,6 +331,64 @@ export default function RouteScreen() {
         mood="walk"
         title="Siap jalan?"
       />
+      <Sheet onClose={() => setSaveResult(null)} testID="save-result" visible={saveResult !== null}>
+        {saveResult ? (
+          <SaveResultContent
+            activityLabel={activityLabel}
+            onClose={() => setSaveResult(null)}
+            onRetry={() => {
+              setSaveResult(null);
+              savePlan();
+            }}
+            result={saveResult}
+          />
+        ) : null}
+      </Sheet>
     </Screen>
+  );
+}
+
+/** Isi pop up setelah "Simpan rencana": ringkasan rencana bila berhasil, atau pesan gagal. */
+function SaveResultContent({
+  result,
+  activityLabel,
+  onClose,
+  onRetry,
+}: {
+  result: SaveResult;
+  activityLabel: string;
+  onClose: () => void;
+  onRetry: () => void;
+}) {
+  if (result.kind === 'failed') {
+    return (
+      <View style={{ gap: 16 }}>
+        <NyamHeadline message={result.message} mood="sad" title="Rencana belum tersimpan" width={170} />
+        <Button label="Coba lagi" onPress={onRetry} testID="save-retry" />
+        <Button label="Tutup" onPress={onClose} variant="white" />
+      </View>
+    );
+  }
+
+  const { plan } = result;
+  const place = plan.destinationName ?? 'titik pilihanmu';
+  const stats: Stat[] = [
+    { label: 'Jarak', value: formatDistance(plan.distanceM), icon: RouteIcon, tone: 'primary' },
+    { label: 'Durasi', value: `±${plan.durationMin} mnt`, icon: Clock, tone: 'sun' },
+    { label: 'Kalori', value: `${Math.round(plan.caloriesKcal)} kkal`, icon: Flame, tone: 'accent' },
+  ];
+
+  return (
+    <View style={{ gap: 16 }}>
+      <NyamHeadline
+        celebrateKey={plan.id}
+        message={`Rencana ${activityLabel.toLowerCase()} ke ${place} sudah masuk ke akunmu.`}
+        mood="cheer"
+        title="Rencana tersimpan!"
+        width={170}
+      />
+      <StatRow stats={stats} />
+      <Button label="Oke, sip!" onPress={onClose} testID="save-ok" />
+    </View>
   );
 }

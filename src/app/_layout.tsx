@@ -36,8 +36,6 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
           <Stack.Screen name="favorit" />
           <Stack.Screen name="resep/[id]" />
           <Stack.Screen name="rute/[id]" />
-          {/* Mode jalan: keluar hanya lewat tombol "Akhiri" atau setelah sampai. */}
-          <Stack.Screen name="jalan/[id]" options={{ gestureEnabled: false }} />
         </Stack.Protected>
       </Stack>
     </>
