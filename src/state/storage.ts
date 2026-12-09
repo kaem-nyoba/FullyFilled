@@ -5,7 +5,10 @@ import type { PersistedState, Profile, StartChoice, User } from '@/state/types';
 
 const STORAGE_KEY = 'fullyfilled:state:v1';
 
-/** Profil dari versi aplikasi sebelumnya belum punya pantangan dan pengingat. */
+/**
+ * Profil dari versi aplikasi sebelumnya bisa belum punya pantangan, atau masih membawa field lama
+ * (bahan, aktivitas, pengingat). Field lama itu cukup diabaikan.
+ */
 function upgradeProfile(profile: Partial<Profile> | null | undefined): Profile | null {
   if (!profile || typeof profile.currentKg !== 'number' || typeof profile.goalKg !== 'number') {
     return null;
@@ -13,10 +16,7 @@ function upgradeProfile(profile: Partial<Profile> | null | undefined): Profile |
   return {
     currentKg: profile.currentKg,
     goalKg: profile.goalKg,
-    ingredients: profile.ingredients ?? [],
-    activities: profile.activities ?? [],
     restrictions: profile.restrictions ?? [],
-    reminders: profile.reminders ?? { water: true, move: true, cook: false },
     body: profile.body ?? null,
     savedAt: profile.savedAt ?? 0,
   };

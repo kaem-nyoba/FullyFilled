@@ -1,44 +1,29 @@
 import { Router } from "express";
-import type { TrailQuery } from "../../../domain/trail";
-import { SalmaTrailProvider } from "../../../infrastructure/salmaTrailProvider";
-import { requireApiKey } from "../apiKey";
-import { assertValid, type Detail } from "../validation";
+import { searchTrails } from "../../../infrastructure/trailProvider";
+import { requireApiKey } from "../middleware";
+import { assertValid, readQueryNumber, type Detail } from "../validation";
 
-const trails = new SalmaTrailProvider();
 export const trailsRouter = Router();
 
-function queryText(value: unknown, field: string, details: Detail[]): string | undefined {
-  if (value === undefined) return undefined;
-  const text = typeof value === "string" ? value.trim() : "";
-  if (text.length < 1 || text.length > 50) details.push({ field, message: "Harus teks 1–50 karakter." });
-  return text;
-}
-
-function queryNumber(value: unknown, field: string, min: number, max: number, details: Detail[]) {
-  if (value === undefined) return undefined;
-  const n = typeof value === "string" && value.trim() !== "" ? Number(value) : NaN;
-  if (!Number.isFinite(n) || n < min || n > max) details.push({ field, message: `Harus angka antara ${min} dan ${max}.` });
-  return n;
-}
-
-// GET /api/trails?theme=&city=&maxDurationMin=&lat=&lng=
-// Trek wisata jalan kaki dari API kelompok Salma (dipanggil lewat server ini).
+// GET /api/trails?lat=&lng=&radiusM=&minKcal=&maxKcal=
+// Lokasi wisata jalan kaki di sekitar + rute wisata terukur, dari NusaJalur (API kelompok Salma).
 trailsRouter.get("/trails", requireApiKey, async (req, res) => {
   const details: Detail[] = [];
   const q = req.query;
-  const query: TrailQuery = {
-    theme: queryText(q.theme, "theme", details),
-    city: queryText(q.city, "city", details),
-    maxDurationMin: queryNumber(q.maxDurationMin, "maxDurationMin", 1, 600, details),
-  };
-  const lat = queryNumber(q.lat, "lat", -90, 90, details);
-  const lng = queryNumber(q.lng, "lng", -180, 180, details);
-  if ((lat === undefined) !== (lng === undefined)) {
-    details.push({ field: lat === undefined ? "lat" : "lng", message: "lat dan lng dikirim berdua." });
-  } else if (lat !== undefined && lng !== undefined) {
-    query.near = { lat, lng };
-  }
+  const lat = readQueryNumber(q.lat, "lat", -90, 90, details);
+  const lng = readQueryNumber(q.lng, "lng", -180, 180, details);
+  if (lat === undefined) details.push({ field: "lat", message: "Wajib diisi." });
+  if (lng === undefined) details.push({ field: "lng", message: "Wajib diisi." });
+  const radiusM = readQueryNumber(q.radiusM, "radiusM", 100, 10000, details);
+  const minKcal = readQueryNumber(q.minKcal, "minKcal", 0, 5000, details);
+  const maxKcal = readQueryNumber(q.maxKcal, "maxKcal", 0, 5000, details);
   assertValid(details);
 
-  res.json(await trails.search(query));
+  const result = await searchTrails({
+    near: { lat: Number(lat), lng: Number(lng) }, // sudah pasti angka: dicek di atas
+    radiusM: radiusM ?? 1000,
+    minKcal,
+    maxKcal,
+  });
+  res.json(result);
 });

@@ -40,7 +40,7 @@ const ATTRIBUTION =
 /** Alamat asal halaman peta di WebView, dikirim sebagai Referer ke server ubin OSM. */
 export const MAP_BASE_URL = 'https://inggrisbng2.stei.site/';
 
-export function buildLeafletHtml(mapId: string, initial: MapPoint): string {
+export function buildLeafletHtml(mapId: string, initial: MapPoint, preview = false): string {
   return `<!doctype html>
 <html>
 <head>
@@ -66,7 +66,12 @@ export function buildLeafletHtml(mapId: string, initial: MapPoint): string {
     else window.parent.postMessage({ source: 'osm-map', id: MAP_ID, payload: message }, '*');
   }
 
-  var map = L.map('map', { zoomControl: true }).setView([${initial.lat}, ${initial.lng}], 15);
+  var PREVIEW = ${preview ? 'true' : 'false'};
+  var map = L.map('map', PREVIEW
+    ? { zoomControl: false, dragging: false, touchZoom: false, scrollWheelZoom: false,
+        doubleClickZoom: false, boxZoom: false, keyboard: false, tap: false }
+    : { zoomControl: true }
+  ).setView([${initial.lat}, ${initial.lng}], 15);
   L.tileLayer(${JSON.stringify(TILE_URL)}, {
     maxZoom: 19,
     attribution: ${JSON.stringify(ATTRIBUTION)}

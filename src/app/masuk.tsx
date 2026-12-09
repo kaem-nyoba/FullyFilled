@@ -49,7 +49,7 @@ export default function LoginScreen() {
   };
 
   return (
-    <Screen testID="login" title="Masuk" tone="auth">
+    <Screen testID="login" title="Masuk">
       <BubbleHero mood={hasErrors ? 'confused' : 'wave'} />
       <View style={{ gap: 4 }}>
         <Text accessibilityRole="header" center variant="display">

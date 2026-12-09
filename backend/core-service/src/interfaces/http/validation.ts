@@ -1,6 +1,6 @@
-import type { BodyProfile } from "../../domain/activity";
+
 import { DomainError } from "../../domain/errors";
-import type { LatLng } from "../../domain/walk";
+import type { BodyProfile, LatLng } from "../../domain/walk";
 
 /** Satu kesalahan validasi per field, dikumpulkan lalu dikirim bersama. */
 export type Detail = { field: string; message: string };
@@ -80,4 +80,19 @@ export function assertValid(details: Detail[]): void {
   if (details.length > 0) {
     throw new DomainError("VALIDATION_ERROR", "Data yang dikirim tidak valid.", details);
   }
+}
+
+
+/** Angka dari query string (opsional): query selalu berupa teks, jadi diubah ke angka dulu. */
+export function readQueryNumber(
+  value: unknown,
+  field: string,
+  min: number,
+  max: number,
+  details: Detail[],
+): number | undefined {
+  if (value === undefined) return undefined;
+  const n = typeof value === "string" && value.trim() !== "" ? Number(value) : NaN;
+  if (!Number.isFinite(n) || n < min || n > max) details.push({ field, message: `Harus angka antara ${min} dan ${max}.` });
+  return n;
 }

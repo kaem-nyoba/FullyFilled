@@ -1,22 +1,11 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
-import {
-  Bell,
-  Check,
-  Clock,
-  Flame,
-  Footprints,
-  Heart,
-  MapPin,
-  Target,
-  Utensils,
-} from 'lucide-react-native';
+import { Bell, Heart, MapPin, Target, Utensils } from 'lucide-react-native';
 import { View } from 'react-native';
 import Animated, { Easing, FadeInDown, ReduceMotion } from 'react-native-reanimated';
 import Svg, { Defs, Ellipse, RadialGradient, Stop } from 'react-native-svg';
 
-import { ListRow, NyamHeadline, NyamSays, SectionTitle, StatRow } from '@/components/blocks';
-import { MenuCard, PlaceCard } from '@/components/cards';
+import { ListRow, NyamHeadline, SectionTitle } from '@/components/blocks';
 import { Nyam } from '@/components/nyam';
 import { ProgressCard } from '@/components/progress-card';
 import { Screen, type ScreenProps } from '@/components/screen';
@@ -25,13 +14,9 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { PressableScale } from '@/components/ui/pressable-scale';
 import { Text } from '@/components/ui/text';
-import { colors, gradients, radius, shadows } from '@/constants/theme';
-import { searchPlaces } from '@/data/places';
+import { colors, gradients, shadows } from '@/constants/theme';
 import { useProgressToday } from '@/hooks/use-progress-today';
-import { buildRoute } from '@/services/route-service';
 import { useAppState } from '@/state/app-state';
-import { todayKey } from '@/utils/date';
-import { recommendMeals } from '@/utils/recommend';
 import { formatKg, paceNote, WEEKLY_PACE_KG, weeksToGoal } from '@/utils/target';
 
 function Hero({ name, onPress }: { name: string; onPress: () => void }) {
@@ -88,15 +73,9 @@ function Hero({ name, onPress }: { name: string; onPress: () => void }) {
   );
 }
 
-const JOURNEY = [
-  { stage: 'Ulat', note: 'Sekarang', current: true },
-  { stage: 'Kepompong', note: 'Segera', current: false },
-  { stage: 'Kupu-kupu', note: 'Segera', current: false },
-];
-
 export default function HomeScreen() {
   const router = useRouter();
-  const { user, profile, chosenMeal } = useAppState();
+  const { user, profile } = useAppState();
   const progress = useProgressToday();
   const name = user?.name ?? 'Teman';
 
@@ -139,37 +118,17 @@ export default function HomeScreen() {
           variant="white"
         />
         <SectionTitle title="Yang bisa kamu lakukan" />
-        <ListRow icon={Utensils} subtitle="Dari bahan pilihanmu" title="Dapat ide makan" tone="sun" />
+        <ListRow icon={Utensils} subtitle="Menu khas Indonesia lengkap gizinya" title="Dapat ide makan" tone="sun" />
         <ListRow icon={MapPin} subtitle="Lengkap dengan rute" title="Cari tempat gerak" tone="sky" />
       </Screen>
     );
   }
 
-  const parks = searchPlaces('Taman');
-  const nearest = parks[0];
-  const walkMinutes = nearest ? buildRoute(nearest).minutes : 0;
   const weeks = weeksToGoal(profile.currentKg, profile.goalKg);
-  const ideas = recommendMeals(profile.ingredients, profile.restrictions);
-
-  const openNearestRoute = () => {
-    if (nearest) router.push({ pathname: '/rute/[id]', params: { id: nearest.id } });
-  };
-
-  const hasIngredients = profile.ingredients.length > 0;
-  const cooked = chosenMeal?.date === todayKey();
-  const done = Number(hasIngredients) + Number(cooked);
 
   return (
     <Screen {...header} testID="home-ready">
       <Hero name={name} onPress={() => router.navigate('/ide-makan')} />
-
-      <StatRow
-        stats={[
-          { label: 'Sekarang', value: formatKg(profile.currentKg), icon: Flame, tone: 'sky' },
-          { label: 'Target', value: formatKg(profile.goalKg), icon: Target, tone: 'primary' },
-          { label: 'Jalan kaki', value: `${walkMinutes} mnt`, icon: Footprints, tone: 'sun' },
-        ]}
-      />
 
       <PressableScale onPress={() => router.navigate('/target')} testID="target-card">
         <Card>
@@ -179,6 +138,9 @@ export default function HomeScreen() {
             </Text>
             <Badge label={weeks === 0 ? 'Sudah pas' : `±${weeks} minggu`} tone="sun" />
           </View>
+          <Text color={colors.mutedForeground} variant="caption">
+            {`Sekarang ${formatKg(profile.currentKg)}`}
+          </Text>
           {weeks > 0 ? (
             // Rencana per minggu; segmen berwarna adalah minggu pertama.
             <View style={{ flexDirection: 'row', gap: 5 }}>
@@ -200,103 +162,27 @@ export default function HomeScreen() {
           </Text>
         </Card>
       </PressableScale>
-
-      <ProgressCard state={progress} />
-
-      <SectionTitle action={`${done} dari 2 selesai`} title="Rencana hari ini" />
-      <ListRow
-        icon={Check}
-        onPress={() => router.navigate('/target')}
-        subtitle={hasIngredients ? profile.ingredients.join(', ') : 'Belum ada yang dipilih'}
-        title="Pilih bahan"
-        tone="primary"
-        trailing={hasIngredients ? 'Selesai' : 'Pilih'}
-      />
-      <ListRow
-        icon={Utensils}
-        onPress={() => router.navigate('/ide-makan')}
-        subtitle={cooked ? 'Menu hari ini sudah dipilih' : `${Math.min(ideas.length, 3)} ide sudah siap`}
-        title="Masak satu ide makan"
-        tone="sun"
-        trailing={cooked ? 'Selesai' : 'Mulai'}
-      />
-      <ListRow
-        icon={Clock}
-        onPress={openNearestRoute}
-        subtitle={nearest ? `Ke ${nearest.name}` : 'Cari taman terdekat'}
-        title={`Jalan santai ±${walkMinutes} mnt`}
-        tone="sky"
-        trailing="Rute"
-      />
-
-      <SectionTitle
-        action="Lihat semua"
-        onAction={() => router.navigate('/ide-makan')}
-        title="Ide hari ini"
-      />
-      {ideas.slice(0, 2).map((meal) => (
-        <MenuCard
-          key={meal.recipe.id}
-          meal={meal}
-          onPress={() => router.push({ pathname: '/resep/[id]', params: { id: meal.recipe.id } })}
-        />
-      ))}
-
-      <SectionTitle
-        action="Jelajahi"
-        onAction={() => router.navigate('/sekitar')}
-        title="Dekat kamu"
-      />
-      {parks.slice(0, 2).map((place) => (
-        <PlaceCard
-          key={place.id}
-          onRoute={() => router.push({ pathname: '/rute/[id]', params: { id: place.id } })}
-          place={place}
-        />
-      ))}
-
-      <NyamSays
-        message="Jangan lupa minum, ya. Sedikit-sedikit juga boleh."
-        mood="drinking"
-        title="Kata Nyam"
-      />
-
-      <Card style={{ borderRadius: radius.xl, gap: 12 }}>
-        <Text variant="h3">Perjalanan Nyam</Text>
-        <Text color={colors.mutedForeground} variant="caption">
-          Makin konsisten, makin dekat Nyam jadi kupu-kupu.
-        </Text>
-        <View style={{ alignItems: 'center' }}>
-          <Nyam mood="eating" width={176} />
-        </View>
-        <View style={{ flexDirection: 'row', gap: 8 }}>
-          {JOURNEY.map((item) => (
-            <View
-              key={item.stage}
-              style={{
-                flex: 1,
-                alignItems: 'center',
-                paddingVertical: 10,
-                borderRadius: radius.md,
-                backgroundColor: item.current ? colors.accentSoft : colors.muted,
-              }}
-            >
-              <Text
-                color={item.current ? colors.accentForeground : colors.mutedForeground}
-                variant="label"
-              >
-                {item.stage}
-              </Text>
-              <Text color={colors.mutedForeground} variant="caption">
-                {item.note}
-              </Text>
-            </View>
-          ))}
-        </View>
-      </Card>
       <Text center color={colors.mutedForeground} variant="caption">
         {`Perkiraan memakai laju ${String(WEEKLY_PACE_KG).replace('.', ',')} kg per minggu.`}
       </Text>
+
+      <ProgressCard state={progress} />
+
+      <View style={{ flexDirection: 'row', gap: 12 }}>
+        <Button
+          label="Mulai jalan"
+          onPress={() => router.navigate('/sekitar')}
+          style={{ flex: 1 }}
+          testID="home-start-walk"
+        />
+        <Button
+          label="Lihat menu"
+          onPress={() => router.navigate('/ide-makan')}
+          style={{ flex: 1 }}
+          testID="home-see-menu"
+          variant="white"
+        />
+      </View>
     </Screen>
   );
 }

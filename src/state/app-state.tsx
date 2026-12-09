@@ -36,7 +36,7 @@ type AppStateValue = AppState & {
 
 const AppStateContext = createContext<AppStateValue | null>(null);
 
-/** Profil lokal → bentuk profil di server (bahan, pantangan, pengingat tetap di HP). */
+/** Profil lokal → bentuk profil di server (pantangan tetap di HP). */
 function toServerProfile(profile: Omit<Profile, 'savedAt'>): ServerProfile {
   return {
     currentKg: profile.currentKg,
@@ -58,10 +58,7 @@ function fromServerProfile(server: ServerProfile, local: Profile | null): Profil
   return {
     currentKg: server.currentKg,
     goalKg: server.goalKg,
-    ingredients: local?.ingredients ?? [],
-    activities: local?.activities ?? [],
     restrictions: local?.restrictions ?? [],
-    reminders: local?.reminders ?? { water: true, move: true, cook: false },
     body,
     savedAt: 0, // 0 = tidak memicu animasi "tersimpan"
   };

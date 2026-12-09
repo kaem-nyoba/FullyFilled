@@ -1,4 +1,8 @@
 import { Router } from "express";
+import { config } from "../../../config";
+
+// Endpoint sistem: info API (/), cek kesehatan (/health), dan dokumentasi (/docs).
+export const systemRouter = Router();
 
 // Dokumentasi API dalam bentuk JSON, sama seperti GET /api/.
 const DOCS = {
@@ -50,14 +54,16 @@ const DOCS = {
     },
     {
       method: "GET",
-      path: "/trails?city=Bandung&lat=-6.9036&lng=107.6265",
+      path: "/trails?lat=-6.9036&lng=107.6265&radiusM=1000&minKcal=100&maxKcal=150",
       auth: "X-API-Key",
-      description: "Trek wisata jalan kaki dari API kelompok Salma. Semua query opsional: theme, city, maxDurationMin, lat, lng",
+      description: "Lokasi wisata jalan kaki di sekitar + rute wisata terukur, dari API kelompok Salma. lat dan lng wajib; radiusM (bawaan 1000), minKcal, maxKcal opsional",
       input: null,
       output: {
-        total: 1,
+        places: [
+          { id: "wp-cilaki-03", name: "Taman Cibeunying", category: "taman", description: "Taman kota teduh dengan pohon-pohon besar dan jalur jalan kaki.", lat: -6.90522, lng: 107.62445, distanceM: 289, trailId: "trail-taman-cilaki", trailTitle: "Museum Geologi & Taman Tematik Cilaki", umkmName: "Gerobak Es Kelapa Cibeunying", promo: "Potongan Rp 2.000 es kelapa muda" },
+        ],
         trails: [
-          { id: "7", name: "Jelajah Braga", distanceM: 2400, durationMin: 35, steps: 3200, caloriesKcal: 140, priceIdr: 25000, distanceFromUserM: 1230, curatorName: "Nama Kurator", start: { lat: -6.9175, lng: 107.6095 } },
+          { id: "trail-taman-cilaki", name: "Museum Geologi & Taman Tematik Cilaki", theme: "alam", description: "Dari fosil dan batuan di Museum Geologi, menyusuri taman-taman rindang sepanjang Jalan Cilaki.", city: "Bandung", distanceM: 1500, durationMin: 40, steps: 2000, caloriesKcal: 100, difficulty: "Mudah" },
         ],
       },
     },
@@ -139,9 +145,82 @@ const DOCS = {
   ],
 };
 
-export const docsRouter = Router();
+// GET /api → info singkat dan daftar endpoint
+systemRouter.get("/", (_req, res) => {
+  res.json({
+    service: "fullyfilled-core",
+    name: "FullyFilled Core Service (inggrisbng2)",
+    version: "0.1.0",
+    description: "Rute jalan kaki sehat, estimasi kalori, dan progres target harian.",
+    docs: "https://inggrisbng2.stei.site/api/docs/",
+    endpoints: [
+      { method: "GET", path: "/api/health", auth: "none", description: "Cek service dan database" },
+      {
+        method: "POST",
+        path: "/api/walk-plans/estimate",
+        auth: "X-API-Key",
+        description: "Rute jalan kaki, jarak, durasi, dan estimasi kalori",
+      },
+      {
+        method: "POST",
+        path: "/api/walk-plans/terrain",
+        auth: "X-API-Key",
+        description: "Rekomendasi trek: landai atau berbukit, dari data elevasi",
+      },
+      {
+        method: "GET",
+        path: "/api/nutrition?q=tempeh",
+        auth: "X-API-Key",
+        description: "Gizi makanan per 100 g (USDA, lewat API Intakely kelompok Dani)",
+      },
+      {
+        method: "GET",
+        path: "/api/trails?lat=-6.90&lng=107.62",
+        auth: "X-API-Key",
+        description: "Lokasi wisata jalan kaki di sekitar + rute wisata terukur (lewat API kelompok Salma)",
+      },
+      { method: "POST", path: "/api/auth/register", auth: "X-API-Key", description: "Daftar akun, dapat token JWT" },
+      { method: "POST", path: "/api/auth/login", auth: "X-API-Key", description: "Masuk, dapat token JWT" },
+      { method: "GET", path: "/api/me", auth: "X-API-Key + Bearer JWT", description: "Akun dan profil sendiri" },
+      { method: "PUT", path: "/api/me/profile", auth: "X-API-Key + Bearer JWT", description: "Ubah profil" },
+      {
+        method: "POST",
+        path: "/api/walk-plans",
+        auth: "X-API-Key + Bearer JWT",
+        description: "Simpan rencana jalan (dihitung ulang di server)",
+      },
+      { method: "GET", path: "/api/walk-plans", auth: "X-API-Key + Bearer JWT", description: "Riwayat rencana jalan" },
+      {
+        method: "PATCH",
+        path: "/api/walk-plans/{id}/complete",
+        auth: "X-API-Key + Bearer JWT",
+        description: "Tandai selesai, perbarui progres",
+      },
+      { method: "GET", path: "/api/progress/today", auth: "X-API-Key + Bearer JWT", description: "Progres hari ini" },
+    ],
+  });
+});
+// GET /api/health → cek service dan database (PocketBase)
+systemRouter.get("/health", async (_req, res) => {
+  let database: "ok" | "down" = "down";
+  try {
+    const r = await fetch(`${config.pbUrl}/api/health`, {
+      signal: AbortSignal.timeout(3000),
+    });
+    if (r.ok) database = "ok";
+  } catch {
+    // PocketBase tidak terjangkau: biarkan status "down"
+  }
 
+  const healthy = database === "ok";
+  res.status(healthy ? 200 : 503).json({
+    status: healthy ? "ok" : "degraded",
+    service: "fullyfilled-core",
+    database,
+    time: new Date().toISOString(),
+  });
+});
 // GET /api/docs → dokumentasi API (JSON dengan indentasi supaya mudah dibaca)
-docsRouter.get("/docs", (_req, res) => {
+systemRouter.get("/docs", (_req, res) => {
   res.type("json").send(JSON.stringify(DOCS, null, 2));
 });

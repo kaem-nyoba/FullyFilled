@@ -2,12 +2,9 @@ import { useRouter } from 'expo-router';
 import {
   ArrowRight,
   Clock,
-  Footprints,
-  GlassWater,
   Pencil,
   Ruler,
   Target,
-  Utensils,
 } from 'lucide-react-native';
 import { useRef, useState, type Ref } from 'react';
 import {
@@ -18,7 +15,7 @@ import {
   type TextInputInstance,
 } from 'react-native';
 
-import { IconTile, ListRow, NyamSays, SectionTitle, StatRow } from '@/components/blocks';
+import { IconTile, NyamSays, SectionTitle, StatRow } from '@/components/blocks';
 import { Nyam } from '@/components/nyam';
 import { Screen } from '@/components/screen';
 import { Badge } from '@/components/ui/badge';
@@ -27,18 +24,12 @@ import { Card } from '@/components/ui/card';
 import { Chip } from '@/components/ui/chip';
 import { Input } from '@/components/ui/input';
 import { Sheet } from '@/components/ui/sheet';
-import { Switch } from '@/components/ui/switch';
 import { Text } from '@/components/ui/text';
 import { colors, fonts, radius } from '@/constants/theme';
-import {
-  ACTIVITY_OPTIONS,
-  INGREDIENT_OPTIONS,
-  NO_RESTRICTION,
-  RESTRICTION_OPTIONS,
-} from '@/data/options';
+import { NO_RESTRICTION, RESTRICTION_OPTIONS } from '@/data/options';
 import type { BodyProfile } from '@/services/ApiService';
 import { useAppState } from '@/state/app-state';
-import type { Profile, Reminders } from '@/state/types';
+import type { Profile } from '@/state/types';
 import { confirmAction } from '@/utils/dialog';
 import { formatKg, formatNumber, WEEKLY_PACE_KG, weeksToGoal } from '@/utils/target';
 import { MAX_WEIGHT_KG, MIN_WEIGHT_KG, parseBody, parseWeight } from '@/utils/validation';
@@ -247,30 +238,6 @@ function BodyCard({
   );
 }
 
-const REMINDERS = [
-  {
-    key: 'water',
-    icon: GlassWater,
-    tone: 'sky',
-    title: 'Pengingat minum',
-    subtitle: 'Setiap 2 jam',
-  },
-  {
-    key: 'move',
-    icon: Footprints,
-    tone: 'sun',
-    title: 'Pengingat gerak',
-    subtitle: 'Setiap sore pukul 16.00',
-  },
-  {
-    key: 'cook',
-    icon: Utensils,
-    tone: 'accent',
-    title: 'Pengingat masak',
-    subtitle: 'Pagi pukul 07.00',
-  },
-] as const;
-
 export default function TargetScreen() {
   const router = useRouter();
   const { profile, saveProfile, profileSync, signOut } = useAppState();
@@ -279,12 +246,7 @@ export default function TargetScreen() {
 
   const [currentText, setCurrentText] = useState(profile ? formatNumber(profile.currentKg) : '');
   const [goalText, setGoalText] = useState(profile ? formatNumber(profile.goalKg) : '');
-  const [ingredients, setIngredients] = useState<string[]>(profile?.ingredients ?? []);
-  const [activities, setActivities] = useState<string[]>(profile?.activities ?? []);
   const [restrictions, setRestrictions] = useState<string[]>(profile?.restrictions ?? []);
-  const [reminders, setReminders] = useState<Reminders>(
-    profile?.reminders ?? { water: true, move: true, cook: false },
-  );
   const [heightText, setHeightText] = useState(profile?.body ? String(profile.body.heightCm) : '');
   const [ageText, setAgeText] = useState(profile?.body ? String(profile.body.ageYears) : '');
   const [sex, setSex] = useState<Sex | null>(profile?.body?.sex ?? null);
@@ -312,9 +274,7 @@ export default function TargetScreen() {
       setCheckBody(true);
       return;
     }
-    setSaved(
-      saveProfile({ currentKg, goalKg, ingredients, activities, restrictions, reminders, body }),
-    );
+    setSaved(saveProfile({ currentKg, goalKg, restrictions, body }));
   };
 
   return (
@@ -417,20 +377,6 @@ export default function TargetScreen() {
 
       <ChipGroup
         onToggle={(value) =>
-          setIngredients((current) => toggle(current, value, INGREDIENT_OPTIONS))
-        }
-        options={INGREDIENT_OPTIONS}
-        selected={ingredients}
-        title="Bahan hari ini"
-      />
-      <ChipGroup
-        onToggle={(value) => setActivities((current) => toggle(current, value, ACTIVITY_OPTIONS))}
-        options={ACTIVITY_OPTIONS}
-        selected={activities}
-        title="Suka gerak yang mana?"
-      />
-      <ChipGroup
-        onToggle={(value) =>
           setRestrictions((current) =>
             value === NO_RESTRICTION
               ? []
@@ -441,28 +387,6 @@ export default function TargetScreen() {
         selected={restrictions.length === 0 ? [NO_RESTRICTION] : restrictions}
         title="Pantangan makan"
       />
-      <SectionTitle title="Pengingat" />
-      {REMINDERS.map((item) => (
-        <ListRow
-          icon={item.icon}
-          key={item.key}
-          subtitle={item.subtitle}
-          title={item.title}
-          tone={item.tone}
-          trailing={
-            <Switch
-              accessibilityLabel={item.title}
-              onValueChange={(value) =>
-                setReminders((current) => ({ ...current, [item.key]: value }))
-              }
-              value={reminders[item.key]}
-            />
-          }
-        />
-      ))}
-      <Text color={colors.mutedForeground} variant="caption">
-        Pilihan pengingat sudah tersimpan, tetapi notifikasinya belum dikirim di versi ini.
-      </Text>
 
       <NyamSays
         message="Tidur cukup bantu kamu tetap semangat."
@@ -497,7 +421,7 @@ export default function TargetScreen() {
               Targetmu tersimpan!
             </Text>
             <Text center color={colors.mutedForeground}>
-              {`${formatKg(saved.currentKg)} → ${formatKg(saved.goalKg)}, santai aja. Ide makan dari bahan pilihanmu sudah siap.`}
+              {`${formatKg(saved.currentKg)} → ${formatKg(saved.goalKg)}, santai aja. Ide makan yang sesuai pantanganmu sudah siap.`}
             </Text>
             <Text center color={colors.mutedForeground} testID="profile-sync" variant="caption">
               {profileSync === 'syncing'

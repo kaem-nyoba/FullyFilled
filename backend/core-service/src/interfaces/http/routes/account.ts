@@ -1,10 +1,9 @@
 import { Router } from "express";
-import { getMe, login, register, updateProfile, type AccountDeps } from "../../../application/account";
-import type { Profile } from "../../../domain/user";
+import { getMe, login, register } from "../../../application/account";
+import type { Profile } from "../../../domain/account";
 import { signToken } from "../../../infrastructure/jwt";
-import { PbProfileRepository, PbUserRepository } from "../../../infrastructure/pocketbase/repositories";
-import { requireApiKey } from "../apiKey";
-import { requireUser } from "../requireUser";
+import { saveProfile } from "../../../infrastructure/pocketbase/repositories";
+import { requireApiKey, requireUser } from "../middleware";
 import {
   assertValid,
   readBody,
@@ -15,7 +14,6 @@ import {
   type Detail,
 } from "../validation";
 
-const deps: AccountDeps = { users: new PbUserRepository(), profiles: new PbProfileRepository() };
 export const accountRouter = Router();
 
 // POST /api/auth/register { name, email, password, weightKg? } → 201 { token, expiresIn, user }
@@ -31,7 +29,7 @@ accountRouter.post("/auth/register", requireApiKey, async (req, res) => {
   const weightKg = body.weightKg === undefined ? undefined : readNumber(body.weightKg, "weightKg", 20, 300, details);
   assertValid(details);
 
-  const user = await register(deps, { name, email, password, weightKg });
+  const user = await register({ name, email, password, weightKg });
   res.status(201).json({ ...signToken(user), user });
 });
 
@@ -44,13 +42,13 @@ accountRouter.post("/auth/login", requireApiKey, async (req, res) => {
   if (password === "") details.push({ field: "password", message: "Kata sandi wajib diisi." });
   assertValid(details);
 
-  const user = await login(deps, { email, password });
+  const user = await login({ email, password });
   res.json({ ...signToken(user), user });
 });
 
 // GET /api/me → { user, profile }
 accountRouter.get("/me", requireApiKey, requireUser, async (_req, res) => {
-  res.json(await getMe(deps, res.locals.userId as string));
+  res.json(await getMe(res.locals.userId as string));
 });
 
 // PUT /api/me/profile → profil lengkap (null = dikosongkan)
@@ -68,5 +66,5 @@ accountRouter.put("/me/profile", requireApiKey, requireUser, async (req, res) =>
   };
   assertValid(details);
 
-  res.json(await updateProfile(deps, res.locals.userId as string, profile));
+  res.json(await saveProfile(res.locals.userId as string, profile));
 });

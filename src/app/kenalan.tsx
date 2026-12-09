@@ -25,19 +25,18 @@ export default function WelcomeScreen() {
       }
       testID="welcome"
       title="Kenalan"
-      tone="auth"
     >
       <BubbleHero mood="cheer" />
       <Text accessibilityRole="header" center variant="display">
         Tumbuh bareng Nyam
       </Text>
       <Text center color={colors.mutedForeground}>
-        Pilih makanan dari bahan yang ada, gerak santai di sekitarmu, dan lihat Nyam ikut berubah.
+        Temukan menu sehari-hari lengkap dengan gizinya, gerak santai di sekitarmu, dan lihat Nyam ikut berubah.
       </Text>
       <ListRow
         icon={Utensils}
-        subtitle="Tanpa perlu belanja yang ribet"
-        title="Ide makan dari bahanmu"
+        subtitle="Kalori dan gizinya dari data USDA"
+        title="Ide makan khas Indonesia"
         tone="sun"
       />
       <ListRow

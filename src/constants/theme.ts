@@ -58,16 +58,8 @@ export const shadows = {
   knob: '0 1px 3px rgba(11, 40, 24, 0.22)',
 } as const;
 
-/** Gradasi latar. `soft` untuk semua halaman, `auth` hanya untuk kenalan, masuk, dan daftar. */
+/** Gradasi untuk komponen (tombol, kartu hero, kepala resep). Latar halaman putih polos. */
 export const gradients = {
-  soft: {
-    colors: ['#DAF6E3', '#EFFBF3', '#FFFFFF'],
-    locations: [0, 0.2, 0.42],
-  },
-  auth: {
-    colors: ['#BFF0CF', '#EAFBF0', '#FFFFFF', '#D6F7E0'],
-    locations: [0, 0.38, 0.68, 1],
-  },
   primary: ['#168B41', '#0B5D2E'],
   hero: ['#22C55E', '#0B5D2E'],
   recipe: ['#E9FBEF', '#FFF4D1'],

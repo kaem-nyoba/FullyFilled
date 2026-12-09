@@ -3,14 +3,16 @@
 Microservice inti aplikasi **FullyFilled** untuk Tugas Besar II3160 TST × II3140 PWAM.
 Tema: **Health & Wellbeing**, membantu pengguna mencapai target berat badan lewat rencana jalan kaki
 sehat. Service ini menghitung **rute jalan kaki**, **durasi, pace, dan kalori** untuk jalan santai,
-lari pelan, dan lari sedang, **rekomendasi trek** dari data elevasi, dan (berikutnya) **progres target
-harian**.
+lari pelan, dan lari sedang, **rekomendasi trek** dari data elevasi, menyimpan **akun, rencana jalan,
+dan progres target harian**, serta meneruskan data **gizi** dan **trek wisata** dari kelompok lain.
 
 | | |
 |---|---|
 | **Base URL** | `https://inggrisbng2.stei.site/api` |
 | **Health check** | `https://inggrisbng2.stei.site/api/health` |
-| **Kontrak API** | [`openapi.yaml`](openapi.yaml) (OpenAPI 3.0.3) |
+| **Dokumentasi API** | [`/api/docs`](https://inggrisbng2.stei.site/api/docs): semua endpoint beserta input dan output |
+| **Panduan integrasi** | [`PANDUAN-INTEGRASI.md`](PANDUAN-INTEGRASI.md): cara memakai API ini untuk kelompok lain |
+| **Kontrak OpenAPI** | [`openapi.yaml`](openapi.yaml) (OpenAPI 3.0.3) |
 | **Repositori** | Monorepo FullyFilled: aplikasi Expo di root, backend di folder `backend/` |
 | **Deploy** | STB (Armbian, ARM64) dengan Docker Compose, akses publik lewat Cloudflare Tunnel |
 
@@ -34,7 +36,9 @@ harian**.
  │  · hanya /api/ diteruskan      · validasi, auth API key                    · volume pb-data  │
  │  · error JSON seragam          │                                           · admin UI hanya  │
  │                                ├──▶ OSRM publik (rute jalan kaki)            lewat SSH tunnel│
- │                                └──▶ Open-Meteo (elevasi)                                     │
+ │                                ├──▶ Open-Meteo (elevasi)                                     │
+ │                                ├──▶ API Intakely kelompok Dani (gizi)                        │
+ │                                └──▶ API NusaJalur kelompok Salma (wisata jalan kaki)         │
  └──────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -72,34 +76,55 @@ POST /api/walk-plans/terrain
 
 ```
 core-service/src/
-  domain/
-    walk.ts          LatLng, RouteProvider, batas jarak 0,2–15 km
-    activity.ts      profil aktivitas (kecepatan, MET), BMR, estimateActivity
-    terrain.ts       ElevationProvider, pickPoints, assessTerrain (ambang landai/berbukit)
-    errors.ts        DomainError
-  application/       use case: estimateWalk, assessRouteTerrain
-  infrastructure/    adapter ke luar (Anti-Corruption Layer):
-                     OsrmRouteProvider (OSRM), OpenMeteoElevationProvider (Open-Meteo)
-  interfaces/http/   Express: routing, validasi request, API key, format error
+  server.ts              menyalakan Express dan mendaftarkan semua route
+  config.ts              variabel lingkungan
+  domain/                aturan bisnis; tidak kenal Express, PocketBase, atau API luar
+    walk.ts              LatLng, aturan jarak (checkRoute), aktivitas + kalori (BMR), penilaian trek
+    walkPlan.ts          WalkPlan, aturan buat/selesai, progres harian (WIB)
+    account.ts           User, Profile
+    trail.ts             model TourPlace (lokasi wisata) dan Trail (rute terukur)
+    errors.ts            DomainError dan daftar kode error
+  application/           use case: menggabungkan aturan domain dengan data dari infrastructure
+    walk.ts              estimateWalk, assessRouteTerrain
+    walkPlans.ts         createWalkPlan, completeWalkPlan, progressToday
+    account.ts           register, login, getMe
+  infrastructure/        adapter ke luar (Anti-Corruption Layer)
+    osrm.ts              rute jalan kaki (OSRM)
+    openMeteo.ts         elevasi (Open-Meteo)
+    intakely.ts          gizi (API kelompok Dani)
+    trailProvider.ts     wisata jalan kaki (API kelompok Salma)
+    jwt.ts               membuat dan memeriksa token login
+    pocketbase/          klien PocketBase + fungsi simpan/baca user, profil, rencana jalan
+  interfaces/http/       Express: middleware (API key, login), validasi, format error
+    routes/              system, walkPlans, account, nutrition, trails
 ```
 
-Lapisan `domain/` tidak bergantung pada Express, PocketBase, OSRM, atau Open-Meteo. Kedua layanan
-luar dibungkus adapter yang menerjemahkan format mereka ke model kita: OSRM (`lng,lat`, `distance`)
-menjadi `{ lat, lng }` dan `distanceM`, Open-Meteo (`latitude=a,b&longitude=x,y`) menjadi daftar
-ketinggian. Penyedia rute atau elevasi bisa diganti tanpa mengubah domain.
+**Alur kode selalu sama:** `routes` → `application` → `domain` + `infrastructure`. Fitur yang hanya
+meneruskan data (gizi, trek wisata, ubah profil, riwayat rencana) memanggil `infrastructure` langsung
+dari route. Setiap import menunjuk langsung ke kode yang dijalankan, tanpa interface atau class
+perantara.
+
+**Aturan bisnis ada di domain**, misalnya `checkRoute` (jarak 0,2–15 km), `weightForPlan` (berat wajib
+diisi sebelum membuat rencana), dan `checkCanComplete` (hanya pemilik, hanya sekali). Lapisan `domain/`
+tidak bergantung pada Express, PocketBase, atau layanan luar.
+
+**Anti-Corruption Layer:** setiap layanan luar punya satu file adapter yang menerjemahkan format mereka
+ke model kita, misalnya OSRM (`lng,lat`, `distance`) menjadi `{ lat, lng }` dan `distanceM`, Salma
+(`lon`, snake_case) menjadi `TourPlace` dan `Trail`. Kalau penyedia berubah, cukup satu file adapter yang diubah.
 
 Padanan istilah makalah DDD dengan kode:
 
 | Makalah | Kode |
 |---|---|
-| Rencana Jalan | `WalkPlan` |
+| Rencana Jalan | `WalkPlan` (`domain/walkPlan.ts`) |
 | Kalkulator Kalori | `estimateActivity`, `bmrKcalPerDay` |
 | Jenis Aktivitas | `ActivityProfile` (`walk`, `jog`, `run`) |
 | Penilaian Trek | `assessTerrain` |
-| Penyedia Rute | `RouteProvider` / `OsrmRouteProvider` |
-| Penyedia Elevasi | `ElevationProvider` / `OpenMeteoElevationProvider` |
+| Progres Harian | `DailyProgress`, `summarizeProgress` |
+| Penyedia Rute | `walkingRoute` (`infrastructure/osrm.ts`) |
+| Penyedia Elevasi | `elevations` (`infrastructure/openMeteo.ts`) |
 | Koordinat | `LatLng` |
-| Jalan Selesai (event) | `WalkCompleted` (direncanakan) |
+| Jalan Selesai | `completeWalkPlan`, dengan aturan `checkCanComplete` |
 
 ### Aturan perhitungan
 
@@ -137,26 +162,13 @@ sering dan seberapa tinggi elevasi berubah dibanding jaraknya.
 
 ---
 
-## 3. Daftar endpoint
+## 3. Endpoint
 
-Kontrak lengkap (format request, response, dan error) ada di [`openapi.yaml`](openapi.yaml).
-Buka di [editor.swagger.io](https://editor.swagger.io) untuk tampilan interaktif.
-
-| Method | Endpoint | Auth | Fungsi | Status |
-|---|---|---|---|---|
-| GET | `/health` | – | Cek service dan database | ✅ Tersedia |
-| GET | `/` | – | Daftar endpoint | ✅ Tersedia |
-| POST | `/walk-plans/estimate` | `X-API-Key` | Rute, jarak, dan durasi, pace, kalori untuk jalan santai, lari pelan, lari sedang (tanpa menyimpan) | ✅ Tersedia |
-| POST | `/walk-plans/terrain` | `X-API-Key` | Rekomendasi trek: landai, sedang, atau berbukit, dari data elevasi | ✅ Tersedia |
-| GET | `/nutrition?q=tempeh` | `X-API-Key` | Gizi makanan per 100 g (USDA, lewat API Intakely kelompok Dani) | ✅ Tersedia |
-| GET | `/trails?city=&lat=&lng=` | `X-API-Key` | Trek wisata jalan kaki terkurasi (lewat API kelompok Salma) | ✅ Tersedia |
-| POST | `/auth/register` | `X-API-Key` | Daftar akun, dapat JWT | ✅ Tersedia |
-| POST | `/auth/login` | `X-API-Key` | Masuk, dapat JWT | ✅ Tersedia |
-| GET | `/me` | `X-API-Key` + JWT | Akun dan profil sendiri | ✅ Tersedia |
-| PUT | `/me/profile` | `X-API-Key` + JWT | Ubah profil: berat, target, data tubuh, target jalan harian | ✅ Tersedia |
-| POST / GET | `/walk-plans` | `X-API-Key` + JWT | Simpan rencana jalan (dihitung ulang di server) dan lihat riwayat | ✅ Tersedia |
-| PATCH | `/walk-plans/{id}/complete` | `X-API-Key` + JWT | Tandai selesai, perbarui progres (hanya pemilik) | ✅ Tersedia |
-| GET | `/progress/today` | `X-API-Key` + JWT | Progres jalan hari ini (Asia/Jakarta) | ✅ Tersedia |
+Daftar semua endpoint beserta contoh input dan output ada di
+**[`/api/docs`](https://inggrisbng2.stei.site/api/docs)** (JSON, dibuat langsung oleh server, jadi
+selalu sesuai kode yang berjalan). Ringkasnya ada 13 endpoint: cek kesehatan, estimasi rute dan
+kalori, penilaian trek, gizi, trek wisata, akun (daftar, masuk, profil), rencana jalan (simpan,
+riwayat, tandai selesai), dan progres harian. `GET /api` berisi daftar singkat endpoint.
 
 **Autentikasi pengguna:** `POST /auth/login` mengembalikan `{ token, expiresIn, user }`. Kirim token
 di header `Authorization: Bearer <token>` (berlaku 7 hari). Kata sandi disimpan ter-hash oleh
@@ -172,7 +184,7 @@ pemiliknya: rencana milik orang lain dijawab `403 FORBIDDEN`.
 2. Kirim kunci di header **`X-API-Key`** pada setiap request ke endpoint yang membutuhkannya.
 3. **Batas pemanggilan:** 10 request/detik per IP, toleransi lonjakan 20. Kelebihan dijawab
    `429 TOO_MANY_REQUESTS`.
-4. Endpoint `/health` terbuka tanpa kunci.
+4. `GET /api`, `/api/health`, dan `/api/docs` terbuka tanpa kunci.
 5. **Kunci uji untuk penilai dan kelompok lain** tidak ditulis di README (repositori ini publik).
    Kunci uji diberikan lewat pengumpulan Edunex dan API Registry kelas. Akun uji pengguna:
    `demo@fullyfilled.app` / `Demo1234` (data uji saja).
@@ -183,112 +195,13 @@ Format error selalu sama, baik dari gateway maupun dari core-service:
 { "error": { "code": "ROUTE_NOT_FOUND", "message": "Rute jalan kaki ke tujuan ini tidak tersedia." } }
 ```
 
-| Status | `code` | Arti |
-|---|---|---|
-| 400 | `VALIDATION_ERROR` | Body tidak valid (disertai `details` per field) |
-| 400 | `INVALID_JSON` | Body bukan JSON |
-| 401 | `UNAUTHORIZED` | API key tidak ada atau salah |
-| 404 | `NOT_FOUND` | Endpoint tidak ada |
-| 422 | `ROUTE_NOT_FOUND` | Tidak ada jalur jalan kaki, atau jarak di luar 0,2–15 km |
-| 429 | `TOO_MANY_REQUESTS` | Melebihi batas pemanggilan |
-| 503 | `ROUTING_UNAVAILABLE` | Mesin rute (OSRM) sedang tidak bisa dihubungi |
-| 503 | `ELEVATION_UNAVAILABLE` | Layanan elevasi (Open-Meteo) sedang tidak bisa dihubungi. Hanya di `/walk-plans/terrain` |
-| 500 | `INTERNAL_ERROR` | Kesalahan di server |
+`code` tetap dan cocok dibaca program, `message` berbahasa Indonesia untuk ditampilkan ke pengguna.
+Error validasi menambahkan `details` per field. Daftar lengkap kode error ada di
+[`PANDUAN-INTEGRASI.md`](PANDUAN-INTEGRASI.md#6-kode-error).
 
 ---
 
-## 5. Contoh request
-
-### Health check
-
-```bash
-curl -i https://inggrisbng2.stei.site/api/health
-```
-
-```json
-{ "status": "ok", "service": "fullyfilled-core", "database": "ok", "time": "2026-11-23T08:00:00.000Z" }
-```
-
-### Estimasi rute, pace, dan kalori
-
-```bash
-curl -X POST https://inggrisbng2.stei.site/api/walk-plans/estimate \
-  -H "Content-Type: application/json" \
-  -H "X-API-Key: <API_KEY_KELOMPOKMU>" \
-  -d '{
-        "origin":      { "lat": -6.8915, "lng": 107.6098 },
-        "destination": { "lat": -6.9025, "lng": 107.6186 },
-        "weightKg": 68
-      }'
-```
-
-```json
-{
-  "distanceM": 2258,
-  "durationMin": 28,
-  "estimatedCaloriesKcal": 111,
-  "calorieMethod": "standard",
-  "activities": [
-    { "activity": "walk", "label": "Jalan santai", "speedKmh": 4.8, "paceMinPerKm": 12.5, "durationMin": 28, "caloriesKcal": 111 },
-    { "activity": "jog",  "label": "Lari pelan",   "speedKmh": 8,   "paceMinPerKm": 7.5,  "durationMin": 17, "caloriesKcal": 158 },
-    { "activity": "run",  "label": "Lari sedang",  "speedKmh": 9.7, "paceMinPerKm": 6.2,  "durationMin": 14, "caloriesKcal": 154 }
-  ],
-  "route": {
-    "provider": "osrm",
-    "geometry": { "type": "LineString", "coordinates": [[107.609759, -6.891502], "…", [107.618599, -6.902237]] }
-  }
-}
-```
-
-- `route.geometry` memakai format **GeoJSON** (urutan `[lng, lat]`), jadi bisa langsung digambar di
-  peta. Semua field lain memakai `{ "lat", "lng" }`.
-- `durationMin` dan `estimatedCaloriesKcal` di level atas sama dengan nilai `walk`, dipertahankan
-  untuk klien versi lama.
-- Kalori personal: tambahkan `"heightCm": 160, "ageYears": 21, "sex": "female"`. Hasilnya
-  `calorieMethod: "personalized"` dengan kalori walk/jog/run 97/138/134.
-
-### Rekomendasi trek
-
-```bash
-curl -X POST https://inggrisbng2.stei.site/api/walk-plans/terrain \
-  -H "Content-Type: application/json" \
-  -H "X-API-Key: <API_KEY_KELOMPOKMU>" \
-  -d '{ "origin": { "lat": -6.9218, "lng": 107.6070 }, "destination": { "lat": -6.9175, "lng": 107.6095 } }'
-```
-
-```json
-{
-  "distanceM": 845,
-  "terrain": {
-    "level": "flat",
-    "label": "Landai",
-    "recommended": true,
-    "elevationGainM": 8,
-    "elevationLossM": 4,
-    "elevationChangePerKm": 14.2,
-    "source": "open-meteo"
-  }
-}
-```
-
-Contoh lain di Bandung: rute contoh estimasi di atas bernilai 23,9 m/km (`moderate`), dan rute naik ke
-arah Dago atas sekitar 85 m/km (`hilly`).
-
-Contoh error validasi:
-
-```json
-{
-  "error": {
-    "code": "VALIDATION_ERROR",
-    "message": "Data yang dikirim tidak valid.",
-    "details": [{ "field": "weightKg", "message": "Harus angka antara 20 dan 300." }]
-  }
-}
-```
-
----
-
-## 6. Menjalankan sendiri
+## 5. Menjalankan sendiri
 
 Prasyarat: Docker dan Docker Compose.
 
@@ -302,31 +215,68 @@ curl -i http://localhost/api/health
 Di STB, repo di-clone ke `/opt/FullyFilled`, lalu perintah yang sama dijalankan di `backend/`.
 Update: `git pull` lalu `docker compose up -d --build`.
 
-Catatan jaringan STB: STB mendapat internet lewat Windows Internet Connection Sharing. DNS-nya
-(`192.168.137.1`) salah menjawab pertanyaan IPv6 untuk nama tanpa IPv6, sehingga Docker di STB diatur
-memakai DNS itu (`/etc/docker/daemon.json`) dan unduhan PocketBase di Dockerfile memakai `wget -4`.
+Catatan jaringan STB: saat STB mendapat internet lewat Windows Internet Connection Sharing, DNS-nya
+(`192.168.137.1`) salah menjawab pertanyaan IPv6 untuk nama tanpa IPv6. Karena itu unduhan PocketBase
+di Dockerfile memakai `wget -4`, dan adapter Open-Meteo memanggil lewat IPv4 saja.
+
+### Backup database
+
+Data PocketBase ada di volume `pb-data` (`/pb/pb_data` di kontainer). Salin ke STB secara berkala,
+misalnya sekali sehari atau sebelum update, dari folder `backend/`:
+
+```bash
+docker compose cp pocketbase:/pb/pb_data ./backup/pb_data-$(date +%F)
+```
+
+Untuk memulihkan, matikan dulu kontainernya (`docker compose stop pocketbase`), salin balik folder
+backup ke `/pb/pb_data` dengan `docker compose cp`, lalu `docker compose start pocketbase`. Pantau
+beban STB dengan `docker stats` dan `free -h`. Database hanya berisi data uji.
 
 ---
 
-## 7. Integrasi dengan kelompok lain
+## 6. Integrasi dengan kelompok lain
 
 | Arah | Kelompok | Data | Status |
 |---|---|---|---|
-| Kami memakai | Kelompok Salma | `GET /api/v1/trails` (Bearer token): trek wisata jalan kaki terkurasi, dipakai di tab Sekitar → Wisata | ✅ Terhubung |
+| Kami memakai | Kelompok Salma | `GET /public/destinations-nearby` dan `GET /public/measured-trails` (X-API-Key): lokasi wisata jalan kaki di sekitar + rute wisata terukur, dipakai di tab Sekitar → Wisata | ✅ Terhubung |
 | Kami memakai | Kelompok Dani | `GET /api/v1/ingredients` (partner key): info gizi bahan makanan | ✅ Terhubung |
 | Kami menyediakan | Semua kelompok | `POST /walk-plans/estimate`: rute, pace, dan kalori jalan/lari | ✅ Tersedia |
 | Kami menyediakan | Semua kelompok | `POST /walk-plans/terrain`: rekomendasi trek dari elevasi | ✅ Tersedia |
 
-**API kelompok Salma** (`https://matchabaobei.stei.fun/api/v1`). Server kita masuk lewat
-`POST /auth/login` dengan akun layanan (`SALMA_EMAIL`, `SALMA_PASSWORD` di `.env`), menyimpan
-`access_token` di memori, dan masuk ulang sekali bila token ditolak (`401`). Adapter
-`SalmaTrailProvider` menerjemahkan jawabannya ke model `Trail` (camelCase, meter, `lng`). Bila server
-Salma mati atau akun belum diatur, `/trails` menjawab `503 TRAILS_UNAVAILABLE` dan fitur lain tetap jalan.
-Setiap pemanggilan dicatat di log core-service dengan awalan `[salma]` (tanpa token dan sandi).
+### Kesepakatan tertulis
+
+| | Kelompok Salma (NusaJalur) | Kelompok Dani (Intakely) |
+|---|---|---|
+| **Base URL** | `https://matchabaobei.stei.fun/api/v1` | `https://jensenhuang.stei.fun` |
+| **Endpoint yang dipakai** | `GET /public/destinations-nearby`, `GET /public/measured-trails` | `GET /api/v1/ingredients?q=` |
+| **Format data** | JSON; kita ubah ke `{ places, trails }` (camelCase, meter, `lat`/`lng`) | JSON gizi USDA per 100 g; kita ubah ke `{ source, items[].per100g }` |
+| **Autentikasi** | Header `X-API-Key` (kunci dari Salma, di `.env`) | Header `X-API-Key` (partner key dari Dani, di `.env`) |
+| **Batas pemanggilan** | 10 request/detik per kunci | 10 request/detik per kunci |
+| **Kalau gagal** | `503 TRAILS_UNAVAILABLE`, fitur lain tetap jalan | `503 NUTRITION_UNAVAILABLE`, fitur lain tetap jalan |
+| **Kontak** | Kelompok `matchabaobei`, lewat API Registry kelas | Kelompok `jensenhuang`, lewat API Registry kelas |
+
+Untuk kelompok yang memakai API kita, kesepakatannya ada di
+[`PANDUAN-INTEGRASI.md`](PANDUAN-INTEGRASI.md): batas 10 request/detik per IP (lonjakan 20), satu
+API key per kelompok, kontak `inggrisbng2` lewat API Registry kelas.
+
+**API kelompok Salma** (NusaJalur, `https://matchabaobei.stei.fun/api/v1`). Endpoint kita
+`GET /api/trails?lat=&lng=&radiusM=&minKcal=&maxKcal=` memanggil dua endpoint publik Salma secara
+bersamaan dengan header `X-API-Key` (`SALMA_API_KEY` di `.env`): `/public/destinations-nearby`
+(lokasi wisata di sekitar) dan `/public/measured-trails` (rute wisata terukur). Adapter
+`infrastructure/trailProvider.ts` menerjemahkan jawabannya ke `{ places, trails }` (camelCase, meter,
+`lng`). Server Salma kadang menjawab `502`, jadi dicoba ulang sekali. Bila server Salma mati atau kunci
+belum diatur, `/trails` menjawab `503 TRAILS_UNAVAILABLE` dan fitur lain tetap jalan. Setiap
+pemanggilan dicatat di log core-service dengan awalan `[salma]` (tanpa kunci).
+
+**API kelompok Dani** (Intakely, `https://jensenhuang.stei.fun`). Server kita memanggil
+`GET /api/v1/ingredients` dengan partner key (`INTAKELY_PARTNER_KEY` di `.env`). Adapter
+`infrastructure/intakely.ts` menerjemahkan jawabannya ke format gizi kita (per 100 g; `null` bila data
+tidak ada). Bila server Dani mati atau kunci belum diatur, `/nutrition` menjawab
+`503 NUTRITION_UNAVAILABLE`. Setiap pemanggilan dicatat dengan awalan `[intakely]`.
 
 ---
 
-## 8. Atribusi data
+## 7. Atribusi data
 
 - Rute jalan kaki: [OSRM](https://project-osrm.org) di `routing.openstreetmap.de`, data
   © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) (ODbL).
