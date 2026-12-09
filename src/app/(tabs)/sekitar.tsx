@@ -537,7 +537,6 @@ function TourMode({
         <TrailCard
           key={trail.id}
           nearestM={nearest ? nearest.distanceM : null}
-          onRoute={nearest ? () => onOpenPlace(nearest) : undefined}
           onShowOnMap={() => showTrail(trail.id)}
           selected={trail.id === selectedTrailId}
           stopCount={stops.length}

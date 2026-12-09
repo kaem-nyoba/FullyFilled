@@ -157,17 +157,13 @@ function MiniStat({ icon: Icon, value }: { icon: LucideIcon; value: string }) {
   );
 }
 
-/**
- * Trek wisata terukur dari API Salma. "Lihat di peta" menampilkan titik singgahnya di peta;
- * tombol panah membuka rute ke titik singgah terdekat.
- */
+/** Trek wisata terukur dari API Salma. "Lihat di peta" menampilkan titik singgahnya di peta. */
 export function TrailCard({
   trail,
   stopCount,
   nearestM,
   selected,
   onShowOnMap,
-  onRoute,
 }: {
   trail: Trail;
   stopCount: number;
@@ -175,7 +171,6 @@ export function TrailCard({
   nearestM: number | null;
   selected: boolean;
   onShowOnMap: () => void;
-  onRoute?: () => void;
 }) {
   const theme = tourCategory(trail.theme);
   let meta = `${stopCount} titik singgah di sekitarmu`;
@@ -225,25 +220,12 @@ export function TrailCard({
       <Text color={colors.mutedForeground} variant="caption">
         {meta}
       </Text>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-        <View style={{ flex: 1 }}>
-          <Button
-            label={selected ? 'Sedang di peta' : 'Lihat di peta'}
-            onPress={onShowOnMap}
-            testID={`trail-${trail.id}-map`}
-            variant="soft"
-          />
-        </View>
-        {onRoute ? (
-          <IconButton
-            accessibilityLabel={`Lihat rute ke titik singgah terdekat trek ${trail.name}`}
-            icon={Navigation}
-            onPress={onRoute}
-            testID={`trail-${trail.id}-route`}
-            variant="primary"
-          />
-        ) : null}
-      </View>
+      <Button
+        label={selected ? 'Sedang di peta' : 'Lihat di peta'}
+        onPress={onShowOnMap}
+        testID={`trail-${trail.id}-map`}
+        variant="soft"
+      />
     </View>
   );
 }
