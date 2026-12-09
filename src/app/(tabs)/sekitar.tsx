@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { Activity, Flag, Landmark } from 'lucide-react-native';
+import { Activity, Flag, Landmark, LocateFixed, X } from 'lucide-react-native';
 import { useState } from 'react';
 import { View } from 'react-native';
 
@@ -7,13 +7,14 @@ import { NyamHeadline, NyamSays, SectionTitle } from '@/components/blocks';
 import { CATEGORY_ICONS, PlaceCard, TrailCard } from '@/components/cards';
 import { OsmMap, type MapMarker, type MapPoint } from '@/components/osm-map';
 import { Screen } from '@/components/screen';
-import { StartPicker } from '@/components/start-picker';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/skeleton';
+import { PressableScale } from '@/components/ui/pressable-scale';
 import { Segmented } from '@/components/ui/segmented';
+import { Switch } from '@/components/ui/switch';
 import { Text } from '@/components/ui/text';
-import { colors } from '@/constants/theme';
+import { colors, radius, shadows } from '@/constants/theme';
 import {
   distanceBetweenM,
   formatDistance,
@@ -26,8 +27,12 @@ import { useStartLocation } from '@/hooks/use-start-location';
 import { useTrails } from '@/hooks/use-trails';
 import { CUSTOM_DESTINATION_ID } from '@/services/route-service';
 import { useAppState } from '@/state/app-state';
+import type { StartChoice } from '@/state/types';
 
 type Mode = 'Olahraga' | 'Wisata';
+
+/** Langkah memilih titik di peta: idle = ketukan menaruh titik akhir. */
+type PickStep = 'idle' | 'start' | 'end';
 
 const MODES = [
   { value: 'Olahraga', icon: Activity },
@@ -56,14 +61,6 @@ export default function ExploreScreen() {
 
   return (
     <Screen dock testID="explore" title="Sekitar">
-      <StartPicker
-        choice={startChoice}
-        label={start.status === 'ready' ? start.label : ''}
-        locating={start.status === 'locating'}
-        center={origin}
-        notice={start.status === 'ready' ? start.notice : undefined}
-        onChoose={setStartChoice}
-      />
       <Segmented onChange={setMode} options={MODES} value={mode} />
 
       {mode === 'Olahraga' ? (
@@ -76,6 +73,10 @@ export default function ExploreScreen() {
             })
           }
           onPickTarget={setTarget}
+          onChooseStart={setStartChoice}
+          startChoice={startChoice}
+          locating={start.status === 'locating'}
+          notice={start.status === 'ready' ? start.notice : undefined}
           origin={origin}
           originMarker={originMarker}
           target={target}
@@ -103,11 +104,21 @@ export default function ExploreScreen() {
   );
 }
 
-/** Mode olahraga: ketuk peta untuk menaruh titik akhir, lalu hitung rute dari titik awal. */
+/** Tinggi peta mode olahraga. */
+const SPORT_MAP_HEIGHT = 520;
+
+/**
+ * Mode olahraga. Toggle "Gunakan lokasi saat ini" di pojok kanan atas peta:
+ * ON = titik mulai dari GPS, OFF = ketuk titik mulai di peta, lalu titik akhir.
+ */
 function SportMode({
   origin,
   originMarker,
   target,
+  startChoice,
+  locating,
+  notice,
+  onChooseStart,
   onPickTarget,
   onClear,
   onOpenRoute,
@@ -115,25 +126,163 @@ function SportMode({
   origin: MapPoint;
   originMarker: MapMarker;
   target: MapPoint | null;
+  startChoice: StartChoice;
+  locating: boolean;
+  notice?: string;
+  onChooseStart: (choice: StartChoice) => void;
   onPickTarget: (point: MapPoint) => void;
   onClear: () => void;
   onOpenRoute: (point: MapPoint) => void;
 }) {
+  const [step, setStep] = useState<PickStep>('idle');
+
+  // Ketuk penanda titik awal/akhir → pop up "Titik awal/akhir [Ganti]".
+  const startMarker: MapMarker = { ...originMarker, label: 'Titik awal', action: 'Ganti' };
   const markers: MapMarker[] = target
-    ? [originMarker, { id: 'target', kind: 'destination', label: 'Titik akhir', ...target }]
-    : [originMarker];
+    ? [startMarker, { id: 'target', kind: 'destination', label: 'Titik akhir', action: 'Ganti', ...target }]
+    : [startMarker];
+
+  // Tombol "Ganti" di pop up penanda: pilih ulang titik itu.
+  const handleMarkerPress = (id: string) => {
+    if (id === 'origin') setStep('start');
+    if (id === 'target') setStep('end');
+  };
+
+  // Ketukan peta sesuai langkah: 'start' = titik mulai, 'end' = titik akhir.
+  // Saat 'idle', ketukan hanya menaruh titik akhir pertama; memindahkannya lewat tombol "Ganti".
+  const handleMapPress = (point: MapPoint) => {
+    if (step === 'start') {
+      onChooseStart({ mode: 'manual', lat: point.lat, lng: point.lng });
+      if (target) {
+        setStep('idle');
+      } else {
+        setStep('end');
+      }
+      return;
+    }
+    if (step === 'idle' && target) return;
+    onPickTarget(point);
+    setStep('idle');
+  };
+
+  const toggleCurrentLocation = (on: boolean) => {
+    if (!on) {
+      // OFF: pengguna menandai titik mulai sendiri.
+      setStep('start');
+      return;
+    }
+    onChooseStart({ mode: 'gps' });
+    if (target) {
+      setStep('idle');
+    } else {
+      setStep('end');
+    }
+  };
+
+  let banner = '';
+  if (step === 'start') banner = 'Silahkan pilih titik lokasi mulai';
+  if (step === 'end') banner = 'Silahkan pilih titik lokasi akhir';
 
   return (
     <>
-      <OsmMap
-        accessibilityLabel="Peta olahraga. Ketuk peta untuk menaruh titik akhir."
-        center={origin}
-        height={360}
-        markers={markers}
-        onPress={onPickTarget}
-        testID="sport-map"
-        viewKey={`${origin.lat},${origin.lng}`}
-      />
+      <View style={{ height: SPORT_MAP_HEIGHT }}>
+        <OsmMap
+          accessibilityLabel="Peta olahraga. Ketuk peta untuk menaruh titik akhir."
+          center={origin}
+          height={SPORT_MAP_HEIGHT}
+          markers={markers}
+          onMarkerPress={handleMarkerPress}
+          onPress={handleMapPress}
+          testID="sport-map"
+          viewKey={`${origin.lat},${origin.lng}`}
+        />
+
+        {step === 'idle' ? (
+          <View
+            style={{
+              position: 'absolute',
+              top: 12,
+              right: 12,
+              zIndex: 1,
+              elevation: 4,
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 8,
+              paddingVertical: 6,
+              paddingLeft: 12,
+              paddingRight: 8,
+              borderRadius: radius.full,
+              backgroundColor: colors.background,
+              boxShadow: shadows.floating,
+            }}
+            testID="current-location-toggle"
+          >
+            <LocateFixed color={colors.primary} size={16} strokeWidth={2.6} />
+            <Text color={colors.primary} variant="label">
+              Gunakan lokasi saat ini
+            </Text>
+            <Switch
+              accessibilityLabel="Gunakan lokasi saat ini"
+              onValueChange={toggleCurrentLocation}
+              value={startChoice.mode === 'gps'}
+            />
+          </View>
+        ) : (
+          // Pesan di atas tengah peta; sisi kiri dikosongkan untuk tombol zoom Leaflet.
+          <View
+            style={{
+              position: 'absolute',
+              top: 12,
+              left: 56,
+              right: 12,
+              zIndex: 1,
+              elevation: 4,
+              alignItems: 'center',
+              pointerEvents: 'box-none',
+            }}
+          >
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 8,
+                paddingVertical: 8,
+                paddingLeft: 14,
+                paddingRight: 8,
+                borderRadius: radius.full,
+                backgroundColor: colors.background,
+                boxShadow: shadows.floating,
+              }}
+              testID="pick-banner"
+            >
+              <Text style={{ flexShrink: 1 }} variant="label">
+                {banner}
+              </Text>
+              <PressableScale
+                accessibilityLabel="Batal memilih titik"
+                accessibilityRole="button"
+                onPress={() => setStep('idle')}
+                style={{ padding: 4, borderRadius: radius.full, backgroundColor: colors.primarySoft }}
+                testID="pick-cancel"
+              >
+                <X color={colors.primary} size={14} strokeWidth={2.8} />
+              </PressableScale>
+            </View>
+          </View>
+        )}
+      </View>
+
+      {locating ? (
+        <Text color={colors.mutedForeground} variant="caption">
+          Mencari lokasimu…
+        </Text>
+      ) : null}
+      {notice ? (
+        <Text color={colors.mutedForeground} testID="start-notice" variant="caption">
+          {notice}
+        </Text>
+      ) : null}
+
       {target ? (
         <Card style={{ gap: 10 }} testID="target-card">
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
@@ -141,7 +290,7 @@ function SportMode({
             <View style={{ flex: 1, gap: 2 }}>
               <Text variant="bodyStrong">Titik akhir sudah dipilih</Text>
               <Text color={colors.mutedForeground} variant="caption">
-                {`±${formatDistance(distanceBetweenM(origin, target))} garis lurus dari titik awal. Ketuk peta lagi untuk memindahkan.`}
+                {`±${formatDistance(distanceBetweenM(origin, target))} garis lurus dari titik awal. Ketuk titik di peta lalu "Ganti" untuk memindahkan.`}
               </Text>
             </View>
           </View>
@@ -154,7 +303,7 @@ function SportMode({
         </Card>
       ) : (
         <NyamSays
-          message="Ketuk peta untuk menaruh titik akhir. Rutenya dihitung dari titik awalmu."
+          message="Ketuk peta untuk menaruh titik akhir. Mau mulai dari tempat lain? Pakai tombol di pojok peta."
           mood="workout"
           title="Mau olahraga ke mana?"
         />
