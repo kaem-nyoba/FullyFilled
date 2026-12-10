@@ -1,4 +1,5 @@
 import { useRouter } from 'expo-router';
+import { useState } from 'react';
 import { View } from 'react-native';
 
 import { ACTIVITY_ICONS, ACTIVITY_LABELS } from '@/components/activity-picker';
@@ -13,11 +14,21 @@ import { Text } from '@/components/ui/text';
 import { colors, radius } from '@/constants/theme';
 import { formatDistance } from '@/data/places';
 import { useWalkPlans } from '@/hooks/use-walk-plans';
-import type { SavedWalkPlan } from '@/services/ApiService';
+import { walkErrorText } from '@/hooks/use-walk-session';
+import { ApiService, type SavedWalkPlan } from '@/services/ApiService';
+import { confirmAction, notify } from '@/utils/dialog';
 
 const DATE = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
 
-function PlanCard({ plan }: { plan: SavedWalkPlan }) {
+type PlanCardProps = {
+  plan: SavedWalkPlan;
+  /** Hanya dikirim untuk rencana yang belum selesai: memunculkan tombol "Tandai selesai". */
+  onComplete?: () => void;
+  /** true saat rencana ini sedang dikirim ke server. */
+  completing?: boolean;
+};
+
+function PlanCard({ plan, onComplete, completing }: PlanCardProps) {
   const done = plan.status === 'completed';
   const place = plan.destinationName ?? 'Titik pilihanmu';
   const activity = ACTIVITY_LABELS[plan.activity];
@@ -25,28 +36,35 @@ function PlanCard({ plan }: { plan: SavedWalkPlan }) {
   const date = DATE.format(new Date(done && plan.completedAt ? plan.completedAt : plan.createdAt));
 
   return (
-    <View
-      accessibilityLabel={`${activity} ke ${place}, ${facts}. ${done ? `Selesai ${date}` : `Disimpan ${date}`}.`}
-      accessible
-      style={[
-        cardSurface,
-        { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: radius.xl },
-      ]}
-      testID={`plan-${plan.id}`}
-    >
-      <IconTile icon={ACTIVITY_ICONS[plan.activity]} tone={done ? 'primary' : 'sky'} />
-      <View style={{ flex: 1, gap: 4 }}>
-        <Text numberOfLines={1} variant="bodyStrong">
-          {place}
-        </Text>
-        <Text color={colors.mutedForeground} variant="caption">
-          {`${activity} · ${facts}`}
-        </Text>
-        <Text color={colors.mutedForeground} variant="caption">
-          {done ? `Selesai ${date}` : `Disimpan ${date}`}
-        </Text>
+    <View style={[cardSurface, { gap: 12, padding: 12, borderRadius: radius.xl }]} testID={`plan-${plan.id}`}>
+      <View
+        accessibilityLabel={`${activity} ke ${place}, ${facts}. ${done ? `Selesai ${date}` : `Disimpan ${date}`}.`}
+        accessible
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}
+      >
+        <IconTile icon={ACTIVITY_ICONS[plan.activity]} tone={done ? 'primary' : 'sky'} />
+        <View style={{ flex: 1, gap: 4 }}>
+          <Text numberOfLines={1} variant="bodyStrong">
+            {place}
+          </Text>
+          <Text color={colors.mutedForeground} variant="caption">
+            {`${activity} · ${facts}`}
+          </Text>
+          <Text color={colors.mutedForeground} variant="caption">
+            {done ? `Selesai ${date}` : `Disimpan ${date}`}
+          </Text>
+        </View>
+        <Badge label={done ? 'Selesai' : 'Rencana'} tone={done ? 'primary' : 'sun'} />
       </View>
-      <Badge label={done ? 'Selesai' : 'Rencana'} tone={done ? 'primary' : 'sun'} />
+      {onComplete ? (
+        <Button
+          disabled={completing}
+          label={completing ? 'Menyimpan…' : 'Tandai selesai'}
+          onPress={onComplete}
+          testID={`plan-complete-${plan.id}`}
+          variant="soft"
+        />
+      ) : null}
     </View>
   );
 }
@@ -55,6 +73,35 @@ function PlanCard({ plan }: { plan: SavedWalkPlan }) {
 export default function PlansScreen() {
   const router = useRouter();
   const { state, reload } = useWalkPlans();
+  // ID rencana yang sedang dikirim ke server (null = tidak ada). Mencegah klik dobel.
+  const [completingId, setCompletingId] = useState<string | null>(null);
+
+  // PATCH /walk-plans/:id/complete. Server yang mengecek pemilik dan mencegah selesai dua kali.
+  const completePlan = (plan: SavedWalkPlan) => {
+    if (completingId !== null) return;
+    setCompletingId(plan.id);
+    ApiService.completeWalkPlan(plan.id)
+      .then((result) => {
+        const progress = result.progress;
+        notify(
+          'Rencana selesai',
+          `Hari ini kamu sudah jalan ${formatDistance(progress.walkedM)} dari target ${formatDistance(progress.dailyTargetM)} dan membakar ${progress.burnedKcal} kkal.`,
+        );
+        reload(); // muat ulang daftar: rencana pindah ke bagian "Sudah selesai"
+      })
+      .catch((error: unknown) => notify('Belum bisa ditandai selesai', walkErrorText(error)))
+      .finally(() => setCompletingId(null));
+  };
+
+  // Minta konfirmasi dulu, karena status "selesai" tidak bisa dibatalkan.
+  const askComplete = (plan: SavedWalkPlan) => {
+    confirmAction(
+      'Tandai selesai?',
+      'Jarak dan kalori rencana ini akan masuk ke progres hari ini, dan tidak bisa dibatalkan.',
+      'Selesai',
+      () => completePlan(plan),
+    );
+  };
 
   if (state.status === 'loading') {
     return (
@@ -114,7 +161,12 @@ export default function PlansScreen() {
         <>
           <SectionTitle action={`${planned.length} rencana`} title="Akan dilakukan" />
           {planned.map((plan) => (
-            <PlanCard key={plan.id} plan={plan} />
+            <PlanCard
+              completing={completingId === plan.id}
+              key={plan.id}
+              onComplete={() => askComplete(plan)}
+              plan={plan}
+            />
           ))}
         </>
       ) : null}

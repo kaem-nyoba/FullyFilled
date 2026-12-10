@@ -84,6 +84,19 @@ paths:
               schema: { $ref: '#/components/schemas/Health' }
               example: { status: degraded, service: fullyfilled-core, database: down, time: '2026-11-23T08:00:00.000Z' }
 
+  /docs:
+    get:
+      tags: [System]
+      summary: Dokumentasi API ringkas dalam bentuk JSON
+      description: Nama, base URL, cara autentikasi, format error, dan daftar endpoint beserta contoh input/output.
+      security: []
+      responses:
+        '200':
+          description: Dokumentasi API
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiDocs' }
+
   /walk-plans/estimate:
     post:
       tags: [Walk plans]
@@ -185,17 +198,19 @@ paths:
               schema: { $ref: '#/components/schemas/Error' }
               examples:
                 routing:
-                  value: { error: { code: ROUTING_UNAVAILABLE, message: Layanan rute sedang sibuk, coba lagi nanti. } }
+                  value: { error: { code: ROUTING_UNAVAILABLE, message: 'Layanan rute sedang sibuk, coba lagi nanti.' } }
                 elevation:
-                  value: { error: { code: ELEVATION_UNAVAILABLE, message: Layanan elevasi sedang tidak bisa dihubungi, coba lagi nanti. } }
+                  value: { error: { code: ELEVATION_UNAVAILABLE, message: 'Layanan elevasi sedang tidak bisa dihubungi, coba lagi nanti.' } }
 
   /nutrition:
     get:
       tags: [Nutrition]
       summary: Gizi makanan per 100 g (proxy ke API Intakely kelompok Dani)
       description: |
-        Meneruskan pencarian ke `GET /api/v1/ingredients` milik API Intakely (data USDA).
-        Response adalah response asli Intakely, tidak diubah. Partner key Intakely hanya ada di server ini.
+        Meneruskan pencarian ke `GET /api/v1/ingredients` milik API Intakely (data USDA, kelompok Dani).
+        Partner key Intakely hanya ada di server ini. Jawaban Intakely dibersihkan dulu sebelum dikirim:
+        item tanpa nama dibuang, dan nilai gizi yang bukan angka menjadi `null` (tidak tersedia, berbeda
+        dengan 0). Semua nilai gizi per 100 g.
       parameters:
         - name: q
           in: query
@@ -205,10 +220,10 @@ paths:
           example: tempeh
       responses:
         '200':
-          description: Response asli API Intakely
+          description: Kandidat makanan beserta gizi per 100 g
           content:
             application/json:
-              schema: { type: object, additionalProperties: true }
+              schema: { $ref: '#/components/schemas/FoodSearchResult' }
         '400': { $ref: '#/components/responses/ValidationError' }
         '401': { $ref: '#/components/responses/InvalidApiKey' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
@@ -217,7 +232,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
-              example: { error: { code: NUTRITION_UNAVAILABLE, message: Layanan gizi sedang tidak tersedia, coba lagi nanti. } }
+              example: { error: { code: NUTRITION_UNAVAILABLE, message: 'Layanan gizi sedang tidak tersedia, coba lagi nanti.' } }
 
   /trails:
     get:
@@ -250,7 +265,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
-              example: { error: { code: TRAILS_UNAVAILABLE, message: Layanan wisata jalan kaki sedang tidak tersedia, coba lagi nanti. } }
+              example: { error: { code: TRAILS_UNAVAILABLE, message: 'Layanan wisata jalan kaki sedang tidak tersedia, coba lagi nanti.' } }
 
   /auth/register:
     post:
@@ -528,7 +543,7 @@ components:
       content:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }
-          example: { error: { code: TOO_MANY_REQUESTS, message: Terlalu banyak permintaan, coba lagi sebentar. } }
+          example: { error: { code: TOO_MANY_REQUESTS, message: 'Terlalu banyak permintaan, coba lagi sebentar.' } }
     RouteNotFound:
       description: Tidak ada jalur jalan kaki antara dua titik, atau jaraknya di luar batas 0,2–15 km
       content:
@@ -540,7 +555,7 @@ components:
       content:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }
-          example: { error: { code: ROUTING_UNAVAILABLE, message: Layanan rute sedang sibuk, coba lagi nanti. } }
+          example: { error: { code: ROUTING_UNAVAILABLE, message: 'Layanan rute sedang sibuk, coba lagi nanti.' } }
     AccountUnavailable:
       description: Database atau fitur akun sedang tidak tersedia
       content:
@@ -548,7 +563,7 @@ components:
           schema: { $ref: '#/components/schemas/Error' }
           examples:
             database:
-              value: { error: { code: DATABASE_UNAVAILABLE, message: Database sedang tidak bisa dihubungi, coba lagi nanti. } }
+              value: { error: { code: DATABASE_UNAVAILABLE, message: 'Database sedang tidak bisa dihubungi, coba lagi nanti.' } }
             auth:
               value: { error: { code: AUTH_UNAVAILABLE, message: Fitur akun belum dikonfigurasi di server. } }
 
@@ -605,11 +620,7 @@ components:
         name: { type: string }
         version: { type: string, example: 0.1.0 }
         description: { type: string }
-        docs:
-          type: object
-          properties:
-            readme: { type: string, format: uri }
-            openapi: { type: string, format: uri }
+        docs: { type: string, format: uri, example: 'https://inggrisbng2.stei.site/api/docs/' }
         endpoints:
           type: array
           items:
@@ -816,6 +827,45 @@ components:
         completedWalks: { type: integer, example: 1 }
         dailyTargetM: { type: integer, example: 3000 }
         remainingM: { type: integer, description: Tidak pernah negatif., example: 742 }
+
+    FoodSearchResult:
+      type: object
+      required: [source, items]
+      properties:
+        source: { type: string, enum: [usda, sample], description: '`sample` bila Intakely memakai data contoh.' }
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/Food' }
+
+    Food:
+      type: object
+      required: [id, name, per100g]
+      properties:
+        id: { type: string }
+        fdcId: { type: integer, description: Opsional. ID makanan di USDA FoodData Central. }
+        name: { type: string, example: Tempeh }
+        per100g:
+          type: object
+          description: Gizi per 100 g. `null` = data tidak tersedia.
+          required: [caloriesKcal, proteinG, fatG, carbsG]
+          properties:
+            caloriesKcal: { type: number, nullable: true, example: 192 }
+            proteinG: { type: number, nullable: true, example: 20.3 }
+            fatG: { type: number, nullable: true, example: 10.8 }
+            carbsG: { type: number, nullable: true, example: 7.6 }
+
+    ApiDocs:
+      type: object
+      required: [name, description, baseUrl, auth, error, endpoints]
+      properties:
+        name: { type: string, example: FullyFilled API (inggrisbng2) }
+        description: { type: string }
+        baseUrl: { type: string, format: uri, example: 'https://inggrisbng2.stei.site/api' }
+        auth: { type: string, description: Penjelasan header X-API-Key dan Bearer. }
+        error: { type: object, description: Contoh format error. }
+        endpoints:
+          type: array
+          items: { type: object, additionalProperties: true }
 
     TourPlace:
       type: object
