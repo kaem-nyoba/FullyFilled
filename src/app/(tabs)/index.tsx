@@ -30,6 +30,17 @@ const ENTER = FadeInDown.duration(280)
   .easing(Easing.bezier(0.23, 1, 0.32, 1))
   .reduceMotion(ReduceMotion.System);
 
+/**
+ * Warna gradasi tiap kartu History: [warna kiri atas, warna kanan bawah].
+ * Semua cukup gelap supaya teks putih tetap terbaca.
+ */
+const CARD_COLORS = {
+  plans: ['#168B41', '#0B5D2E'], // hijau
+  target: ['#0E7490', '#164E63'], // biru toska
+  'last-meal': ['#C2410C', '#7C2D12'], // oranye bata
+  favorites: ['#9F1239', '#4C0519'], // merah marun
+} as const;
+
 /** Isi satu kartu history. */
 type HistoryEntry = {
   icon: LucideIcon;
@@ -108,11 +119,12 @@ function favoritesEntry(favorites: Favorites): HistoryEntry {
 }
 
 /** Kartu carousel dari satu entri, dengan label pembaca layar yang memuat seluruh isinya. */
-function toItem(key: string, entry: HistoryEntry, onPress: () => void): CarouselItem {
+function toItem(key: keyof typeof CARD_COLORS, entry: HistoryEntry, onPress: () => void): CarouselItem {
   return {
     key,
     label: `${entry.title}: ${entry.value}. ${entry.note}`,
     onPress,
+    colors: CARD_COLORS[key],
     children: <HistoryCard {...entry} />,
   };
 }

@@ -18,6 +18,8 @@ export type CarouselItem = {
   /** Teks lengkap untuk pembaca layar (judul, angka, dan keterangan kartu). */
   label: string;
   onPress?: () => void;
+  /** Gradasi dua warna kartu ini. Kosong → hijau bawaan. */
+  colors?: readonly [string, string];
   children: ReactNode;
 };
 
@@ -47,7 +49,7 @@ function Dot({ index, step, scrollX }: { index: number; step: number; scrollX: S
 }
 
 /**
- * Deretan kartu hijau yang digeser ke samping dan berhenti tepat di tiap kartu. Kartu berikutnya
+ * Deretan kartu berwarna yang digeser ke samping dan berhenti tepat di tiap kartu. Kartu berikutnya
  * sedikit mengintip supaya jelas bisa digeser.
  */
 export function CardCarousel({
@@ -99,7 +101,7 @@ export function CardCarousel({
               style={{ width: cardWidth, borderRadius: radius.xl, boxShadow: shadows.soft }}
             >
               <LinearGradient
-                colors={gradients.primary}
+                colors={item.colors ?? gradients.primary}
                 end={{ x: 1, y: 1 }}
                 start={{ x: 0, y: 0 }}
                 style={{ height: cardHeight, borderRadius: radius.xl, padding: 16, overflow: 'hidden' }}

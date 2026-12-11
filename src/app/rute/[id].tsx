@@ -18,12 +18,14 @@ import {
   ListRow,
   NyamHeadline,
   NyamMascot,
+  ProLock,
   SectionTitle,
   StatRow,
   type Stat,
 } from '@/components/blocks';
+import { LiveRun, readPositionNearStart } from '@/components/live-run';
 import { Nyam } from '@/components/nyam';
-import { OsmMap, type MapMarker } from '@/components/osm-map';
+import { OsmMap, type MapMarker, type MapPoint } from '@/components/osm-map';
 import { Screen } from '@/components/screen';
 import { Skeleton } from '@/components/skeleton';
 import { Button } from '@/components/ui/button';
@@ -43,6 +45,7 @@ import {
   type RouteStepKind,
 } from '@/services/route-service';
 import { useAppState } from '@/state/app-state';
+import { notify } from '@/utils/dialog';
 
 const STEP_ICONS: Record<RouteStepKind, LucideIcon> = {
   straight: ArrowUp,
@@ -77,7 +80,7 @@ const TERRAIN_MESSAGES: Record<TerrainLevel, string> = {
 export default function RouteScreen() {
   const router = useRouter();
   const { id, lat, lng, name } = useLocalSearchParams<{ id: string; lat?: string; lng?: string; name?: string }>();
-  const { favorites, toggleFavorite } = useAppState();
+  const { favorites, toggleFavorite, isPro } = useAppState();
   // useMemo: objek tujuan hanya dibuat ulang bila parameternya berubah, supaya rute tidak dimuat ulang terus.
   const destination = useMemo(() => destinationFromParams(id, lat, lng, name), [id, lat, lng, name]);
   const isCustom = destination?.id === CUSTOM_DESTINATION_ID;
@@ -87,12 +90,16 @@ export default function RouteScreen() {
   const start = useStartLocation();
   const origin = start.status === 'ready' ? start.origin : null;
   const { state, retry } = useRoute(destination, origin);
-  const terrain = useTerrain(destination, origin);
+  // Penilaian trek fitur Pro: pengguna gratis tidak memanggil API trek.
+  const terrain = useTerrain(isPro ? destination : null, origin);
   const [activity, setActivity] = useState<ActivityType>('walk');
   // Aktivitas yang rencananya sudah disimpan; tombol nonaktif sampai aktivitas diganti.
   const [savedActivity, setSavedActivity] = useState<ActivityType | null>(null);
   const [saveResult, setSaveResult] = useState<SaveResult | null>(null);
   const session = useWalkSession();
+  // Posisi saat mulai lari; diisi → layar lari peta penuh terbuka.
+  const [runStart, setRunStart] = useState<MapPoint | null>(null);
+  const [checkingStart, setCheckingStart] = useState(false);
   const saved = favorites.places.includes(id);
 
   const backToList = () => (router.canGoBack() ? router.back() : router.replace('/sekitar'));
@@ -192,6 +199,18 @@ export default function RouteScreen() {
     );
   };
 
+  // Langsung lari: hanya bila pengguna sedang dekat titik awal rute.
+  const startRun = () => {
+    setCheckingStart(true);
+    readPositionNearStart(route.geometry)
+      .then(setRunStart)
+      .catch((error: unknown) => {
+        const message = error instanceof Error ? error.message : 'Lokasimu belum terbaca.';
+        notify('Belum bisa mulai lari', message);
+      })
+      .finally(() => setCheckingStart(false));
+  };
+
   const minutes = selected?.durationMin ?? route.minutes;
   const calories = selected?.caloriesKcal ?? route.caloriesKcal;
   const stats: Stat[] = [
@@ -228,12 +247,21 @@ export default function RouteScreen() {
     <Screen
       back
       footer={
-        <Button
-          disabled={session.busy || !origin || alreadySaved}
-          label={saveLabel}
-          onPress={savePlan}
-          testID="save-plan"
-        />
+        <>
+          <Button
+            disabled={checkingStart || route.geometry.length === 0}
+            label={checkingStart ? 'Cek lokasimu…' : 'Mulai sekarang'}
+            onPress={startRun}
+            testID="start-run"
+          />
+          <Button
+            disabled={session.busy || !origin || alreadySaved}
+            label={saveLabel}
+            onPress={savePlan}
+            testID="save-plan"
+            variant="white"
+          />
+        </>
       }
       right={
         isCustom
@@ -289,6 +317,7 @@ export default function RouteScreen() {
           </View>
         </Card>
       ) : null}
+      {isPro ? null : <ProLock testID="terrain-locked" title="Penilaian trek rute" />}
       {route.activities.length > 0 ? (
         <>
           <SectionTitle title="Mau jalan atau lari?" />
@@ -330,6 +359,17 @@ export default function RouteScreen() {
         </>
       ) : null}
       <NyamMascot mood="walk" />
+      {runStart ? (
+        <LiveRun
+          activityLabel={activityLabel}
+          destination={{ lat: destination.lat, lng: destination.lng, name: placeName ?? 'Titik akhir' }}
+          line={route.geometry}
+          onClose={() => setRunStart(null)}
+          start={runStart}
+          totalKcal={calories ?? 0}
+          totalM={route.distanceMeters}
+        />
+      ) : null}
       <Sheet onClose={() => setSaveResult(null)} testID="save-result" visible={saveResult !== null}>
         {saveResult ? (
           <SaveResultContent

@@ -38,6 +38,8 @@ export type PersistedState = {
   favorites: Favorites;
   chosenMeal: ChosenMeal | null;
   startChoice: StartChoice;
+  /** Pengguna versi Pro (placeholder: tanpa pembayaran, langsung aktif lewat pop up "Coba Pro"). */
+  isPro: boolean;
 };
 
 export type AppState = PersistedState & { hydrated: boolean };
@@ -49,4 +51,5 @@ export type AppAction =
   | { type: 'save-profile'; profile: Profile }
   | { type: 'toggle-favorite'; kind: FavoriteKind; id: string }
   | { type: 'choose-meal'; meal: ChosenMeal }
-  | { type: 'set-start'; choice: StartChoice };
+  | { type: 'set-start'; choice: StartChoice }
+  | { type: 'become-pro' };

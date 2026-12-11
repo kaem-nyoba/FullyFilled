@@ -1,12 +1,15 @@
-import type { LucideIcon } from 'lucide-react-native';
-import type { ReactNode } from 'react';
+import { Lock, type LucideIcon } from 'lucide-react-native';
+import { useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { Nyam, type NyamMood } from '@/components/nyam';
 import { cardSurface } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
 import { PressableScale } from '@/components/ui/pressable-scale';
+import { Sheet } from '@/components/ui/sheet';
 import { Text } from '@/components/ui/text';
 import { colors, radius, tones, type Tone } from '@/constants/theme';
+import { useAppState } from '@/state/app-state';
 
 export function SectionTitle({
   title,
@@ -228,5 +231,45 @@ export function BubbleHero({ mood }: { mood: NyamMood }) {
         </View>
       ))}
     </View>
+  );
+}
+
+/**
+ * Pengganti fitur Pro untuk pengguna gratis. Ketuk → pop up "Coba Pro" → pengguna langsung jadi Pro
+ * (placeholder: belum ada pembayaran sungguhan).
+ */
+export function ProLock({ title, testID }: { title: string; testID?: string }) {
+  const { becomePro } = useAppState();
+  const [open, setOpen] = useState(false);
+
+  const tryPro = () => {
+    becomePro();
+    setOpen(false);
+  };
+
+  return (
+    <>
+      <ListRow
+        icon={Lock}
+        onPress={() => setOpen(true)}
+        subtitle="Buka fitur ini dan fitur lainnya dengan membeli versi pro"
+        testID={testID}
+        title={title}
+        tone="sun"
+        trailing="Pro"
+      />
+      <Sheet onClose={() => setOpen(false)} testID="pro-sheet" visible={open}>
+        <View style={{ gap: 16 }}>
+          <NyamHeadline
+            message="Dapatkan penilaian trek rute dan wisata jalan kaki di sekitarmu."
+            mood="cheer"
+            title="Coba versi Pro"
+            width={170}
+          />
+          <Button label="Coba Pro sekarang" onPress={tryPro} testID="pro-try" />
+          <Button label="Nanti saja" onPress={() => setOpen(false)} variant="white" />
+        </View>
+      </Sheet>
+    </>
   );
 }

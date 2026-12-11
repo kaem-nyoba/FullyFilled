@@ -32,6 +32,8 @@ type AppStateValue = AppState & {
   toggleFavorite: (kind: FavoriteKind, id: string) => void;
   chooseMeal: (id: string) => void;
   setStartChoice: (choice: StartChoice) => void;
+  /** Placeholder pembelian: langsung menjadikan pengguna Pro. */
+  becomePro: () => void;
 };
 
 const AppStateContext = createContext<AppStateValue | null>(null);
@@ -80,8 +82,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!state.hydrated) return;
-    const { user, profile, favorites, chosenMeal, startChoice } = state;
-    void savePersistedState({ user, profile, favorites, chosenMeal, startChoice });
+    const { user, profile, favorites, chosenMeal, startChoice, isPro } = state;
+    void savePersistedState({ user, profile, favorites, chosenMeal, startChoice, isPro });
   }, [state]);
 
   // Setiap request ke API membawa token pengguna yang sedang masuk.
@@ -134,6 +136,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     (choice: StartChoice) => dispatch({ type: 'set-start', choice }),
     [],
   );
+  const becomePro = useCallback(() => dispatch({ type: 'become-pro' }), []);
 
   const value = useMemo(
     () => ({
@@ -145,8 +148,9 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       toggleFavorite,
       chooseMeal,
       setStartChoice,
+      becomePro,
     }),
-    [state, signIn, signOut, saveProfile, profileSync, toggleFavorite, chooseMeal, setStartChoice],
+    [state, signIn, signOut, saveProfile, profileSync, toggleFavorite, chooseMeal, setStartChoice, becomePro],
   );
 
   return <AppStateContext.Provider value={value}>{children}</AppStateContext.Provider>;

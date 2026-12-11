@@ -3,7 +3,7 @@ import { Activity, Flag, Landmark, LocateFixed, X } from 'lucide-react-native';
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
-import { NyamHeadline, NyamMascot, SectionTitle } from '@/components/blocks';
+import { NyamHeadline, NyamMascot, ProLock, SectionTitle } from '@/components/blocks';
 import { TourPlaceCard, TrailCard, tourCategory } from '@/components/cards';
 import { OsmMap, type MapMarker, type MapPoint } from '@/components/osm-map';
 import { Screen } from '@/components/screen';
@@ -40,7 +40,7 @@ const TOUR_RADIUS_M = [1000, 3000, 5000] as const;
 
 export default function ExploreScreen() {
   const router = useRouter();
-  const { startChoice, setStartChoice } = useAppState();
+  const { startChoice, setStartChoice, isPro } = useAppState();
   const start = useStartLocation();
   const [mode, setMode] = useState<Mode>('Olahraga');
   const [target, setTarget] = useState<MapPoint | null>(null);
@@ -72,7 +72,11 @@ export default function ExploreScreen() {
           originMarker={originMarker}
           target={target}
         />
-      ) : (
+      ) : null}
+
+      {mode === 'Wisata' && !isPro ? <ProLock testID="tour-locked" title="Wisata jalan kaki" /> : null}
+
+      {mode === 'Wisata' && isPro ? (
         <TourMode
           onOpenPlace={(place) =>
             router.push({
@@ -89,8 +93,7 @@ export default function ExploreScreen() {
           originLabel={originLabel}
           originMarker={originMarker}
         />
-      )}
-
+      ) : null}
     </Screen>
   );
 }

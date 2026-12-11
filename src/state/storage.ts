@@ -66,6 +66,7 @@ export async function loadPersistedState(): Promise<PersistedState | null> {
       favorites: { ...emptyData.favorites, ...parsed.favorites },
       chosenMeal: parsed.chosenMeal ?? null,
       startChoice: readStartChoice(parsed.startChoice),
+      isPro: parsed.isPro === true,
     };
   } catch {
     // Data rusak atau penyimpanan tidak tersedia: mulai dari kosong.
