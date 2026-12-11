@@ -27,14 +27,14 @@ Di sini fokusnya **urutan kerja dan progres**.
 | 1 | Core subdomain: aktivitas, pace, kalori personal, rekomendasi trek (elevasi) | ✅ Selesai |
 | 2 | App: menampilkan hasil core + titik awal GPS/manual | 🔨 Sedang |
 | 3 | Akun dan data pengguna: login, simpan rencana, progres harian | ✅ Selesai (lokal), tinggal deploy STB |
-| 4 | Integrasi kelompok lain (Wisata jalan kaki Salma, Gizi Dani) | 🔨 Backend selesai, tinggal frontend 4.2 + bukti 4.4 |
+| 4 | Integrasi kelompok lain (Wisata jalan kaki NusaJalur, Gizi Intakely) | 🔨 Backend selesai, tinggal frontend 4.2 + bukti 4.4 |
 | 5 | Kualitas: testing dan perapian | ⏳ |
 | 6 | Rilis: APK, dokumen akhir, video, pengumpulan | ⏳ |
 
 Tenggat: **API Registry 29 Nov 2026**, **pengumpulan final 13 Des 2026, 23.59 WIB** (Edunex).
 
 **Posisi sekarang → revisi asisten 8 Des (frontend), lihat [2.8](#28-revisi-asisten-8-des-khusus-frontend-)**.
-Lalu Fase 4.2 (lokasi wisata dari API Salma, sudah diuji 8 Des).
+Lalu Fase 4.2 (lokasi wisata dari API NusaJalur, sudah diuji 8 Des).
 
 ---
 
@@ -304,7 +304,7 @@ berubah, dan pilihan tetap tersimpan setelah app ditutup.
 **Belajar:** izin perangkat, kode async dengan fallback, hook buatan sendiri.
 
 ### 2.5 Pilih destinasi ✅
-**Tujuan:** tujuan dipilih dari daftar tempat. Sementara dari `places.ts`, nanti dari API Salma
+**Tujuan:** tujuan dipilih dari daftar tempat. Sementara dari `places.ts`, nanti dari API NusaJalur
 (Fase 4).
 
 **Dikerjakan:**
@@ -323,7 +323,7 @@ Titik awal di dekat Alun-alun → tidak ada taman dalam 2 km, dan "Cari lebih ja
 ### 2.6 Revisi: peta OpenStreetMap asli, mode Olahraga dan Wisata 🔨
 **Tujuan:** peta ilustrasi diganti peta sungguhan. Pengguna bisa menaruh titik akhir sendiri dengan
 mengetuk peta (mode Olahraga). Mode Wisata menampilkan tempat jalan kaki di peta, sementara dari data
-contoh dan nanti dari API kelompok Salma (Fase 4.2).
+contoh dan nanti dari API NusaJalur (Fase 4.2).
 
 **Dikerjakan:**
 1. Paket `react-native-webview` (`npx expo install react-native-webview`).
@@ -373,7 +373,7 @@ diubah**, dan **tidak ada endpoint baru**. Endpoint yang dipakai sudah ada semua
 
 | Kebutuhan | Endpoint (sudah ada) |
 |---|---|
-| Gizi bahan (API Dani) | `GET /api/nutrition?q=<kata kunci USDA>` → gizi **per 100 g** |
+| Gizi bahan (API Intakely) | `GET /api/nutrition?q=<kata kunci USDA>` → gizi **per 100 g** |
 | Mulai jalan | `POST /api/walk-plans` |
 | Sampai finish | `PATCH /api/walk-plans/:id/complete` → `{ walkPlan, progress }` |
 | Progres hari ini | `GET /api/progress/today` |
@@ -426,9 +426,9 @@ Usulan (desain akhirnya bebas):
 
 Data dan hook tidak berubah: tetap `StartChoice` dan `useStartLocation`.
 
-#### R5. Ide Makan: katalog menu + gizi dari API Dani (revisi 5, 6, 9, 10)
+#### R5. Ide Makan: katalog menu + gizi dari API Intakely (revisi 5, 6, 9, 10)
 **Konsep:** menu dan bahannya **di-hardcode** di app, sedangkan angka gizi **tidak** ditulis
-manual. Saat menu diklik, pop up memanggil API Dani untuk tiap bahan, lalu totalnya dihitung di app:
+manual. Saat menu diklik, pop up memanggil API Intakely untuk tiap bahan, lalu totalnya dihitung di app:
 
 ```
 gizi bahan = gizi per 100 g × gram / 100
@@ -443,7 +443,7 @@ total menu = jumlah gizi semua bahan
 2. `src/data/usda-names.ts`: **hapus**, karena kata kunci USDA sekarang ada di tiap bahan (`usda`).
 3. `src/hooks/use-ingredient-nutrition.ts`: terima `recipe.items`, panggil
    `ApiService.nutrition(item.usda)` untuk tiap bahan, ambil item pertama yang `caloriesKcal`-nya
-   bukan `null`, kalikan `grams / 100`, lalu jumlahkan. Batas API Dani 10 request/detik, jadi satu
+   bukan `null`, kalikan `grams / 100`, lalu jumlahkan. Batas API Intakely 10 request/detik, jadi satu
    menu (3–6 bahan) aman. Bahan yang tidak ditemukan ditampilkan sebagai "–" dan tidak ikut
    dijumlah. Gagal → status `unavailable` (pesan "Data gizi sedang tidak tersedia").
 4. `src/app/(tabs)/ide-makan.tsx`:
@@ -453,7 +453,7 @@ total menu = jumlah gizi semua bahan
    - Hapus filter yang memakai angka gizi hardcoded ("Tinggi protein", "< 300 kkal").
    - Pop up `MealSheet` saat menu diklik: panggil hook di langkah 3, lalu tampilkan total kalori,
      protein, lemak, karbo per porsi + tabel per bahan + atribusi "USDA FoodData Central, lewat API
-     Intakely (kelompok Dani)". Selama memuat, tampilkan skeleton.
+     Intakely". Selama memuat, tampilkan skeleton.
 5. `src/utils/recommend.ts`: sederhanakan jadi saring pantangan saja (tanpa `ownedCount`).
 6. `src/app/resep/[id].tsx`, `src/components/cards.tsx` (`MenuCard`, `Macros`, `Ingredients`):
    hapus pemakaian angka gizi hardcoded dan bahan yang "dimiliki". Gizi diambil dari hook yang sama.
@@ -522,8 +522,8 @@ berhenti di tengah → pop up.
 - Sampai finish → pop up achievement, dan `GET /api/progress/today` bertambah. Akhiri di tengah →
   pop up kalori, dan progres tidak berubah.
 
-**API Salma:** sudah hidup dan sudah diuji (8 Des). Revisi mode Wisata ada di
-[Fase 4.2](#42-wisata-jalan-kaki-kelompok-salma-nusajalur--mode-wisata-).
+**API NusaJalur:** sudah hidup dan sudah diuji (8 Des). Revisi mode Wisata ada di
+[Fase 4.2](#42-wisata-jalan-kaki-nusajalur--mode-wisata-).
 
 ---
 
@@ -630,29 +630,29 @@ CORS.
 
 ## Fase 4: Integrasi kelompok lain 🔨
 
-Detail menyusul setelah kontrak API Salma dan Dani diketahui.
+Detail menyusul setelah kontrak API NusaJalur dan Intakely diketahui.
 
 ### 4.1 Kesepakatan tertulis ⏳
 Endpoint, format, auth, dan batas pemanggilan dari tiap kelompok. Dicatat di README kedua pihak.
 
-### 4.2 Wisata jalan kaki kelompok Salma (NusaJalur) → mode Wisata 🔨
+### 4.2 Wisata jalan kaki NusaJalur → mode Wisata 🔨
 **Tujuan:** mode **Wisata** di tab Sekitar menampilkan **lokasi wisata jalan kaki yang benar-benar
-ada** dari API Salma, menggantikan data contoh.
+ada** dari API NusaJalur, menggantikan data contoh.
 
-**Hasil uji API Salma (8 Des):**
+**Hasil uji API NusaJalur (8 Des):**
 - Base URL `https://matchabaobei.stei.fun/api/v1`. Dokumentasi: `https://matchabaobei.stei.fun/api/docs`
   dan `/api/openapi.json`.
 - Endpoint biasa (`/trails`, `/trails/{id}`, …) butuh **login akun** (Bearer). **Kita tidak memakai
   ini**, dan inilah penyebab `/api/trails` kita selama ini `503`.
-- Untuk antarkelompok, Salma menyediakan **2 endpoint `X-API-Key`** (kunci dari Salma, **hanya di
+- Untuk antarkelompok, NusaJalur menyediakan **2 endpoint `X-API-Key`** (kunci dari NusaJalur, **hanya di
   `backend/.env`** sebagai `SALMA_API_KEY`):
 
-| Endpoint Salma | Isi | Dipakai? |
+| Endpoint NusaJalur | Isi | Dipakai? |
 |---|---|---|
 | `GET /public/destinations-nearby?lat=&lon=&radius_m=` (bawaan 1000 m) | Titik wisata terdekat **lengkap dengan koordinat**: taman, kuliner, heritage, sejarah, … + trek asalnya + UMKM dan promonya | ✅ **Ya**, inti mode Wisata |
-| `GET /public/measured-trails?min_kcal=&max_kcal=` | 20 trek Bandung dengan jarak, durasi, langkah, kalori, kesulitan. Dibuat Salma khusus untuk kelompok Health & Wellbeing, tapi **tanpa koordinat** | ✅ **Ya**, daftar "Rute wisata terukur" dengan saring kalori |
+| `GET /public/measured-trails?min_kcal=&max_kcal=` | 20 trek Bandung dengan jarak, durasi, langkah, kalori, kesulitan. Dibuat NusaJalur khusus untuk kelompok Health & Wellbeing, tapi **tanpa koordinat** | ✅ **Ya**, daftar "Rute wisata terukur" dengan saring kalori |
 
-Endpoint Salma lain (`/trails`, `/passes`, `/users/...`) **tidak dipakai**.
+Endpoint NusaJalur lain (`/trails`, `/passes`, `/users/...`) **tidak dipakai**.
 
 Contoh satu titik dari `destinations-nearby` (lokasi Cihapit, ditemukan 14 titik dalam 1 km):
 
@@ -678,26 +678,26 @@ Contoh satu trek dari `measured-trails` (tanpa filter ada 20 trek; `min_kcal=100
 Catatan uji:
 - Di luar Bandung (misalnya Jakarta) hasilnya `total_found: 0`, jadi app perlu tampilan kosong.
 - Tanpa key → `403 MISSING_API_KEY`.
-- Server Salma kadang menjawab **`502`** (sekitar 1 dari 3 permintaan saat diuji), jadi backend perlu
+- Server NusaJalur kadang menjawab **`502`** (sekitar 1 dari 3 permintaan saat diuji), jadi backend perlu
   **coba ulang sekali**.
 
 **Cocok vs tidak cocok dengan app sekarang** (`src/app/(tabs)/sekitar.tsx`, mode Wisata):
 
 | Bagian app sekarang | Masalah | Revisi |
 |---|---|---|
-| "Trek wisata jalan kaki" (`TrailSection`, `useTrails` → `/api/trails` → Salma `/trails` Bearer) | Selalu `503`: kita tidak punya akun, dan endpoint itu bukan untuk antarkelompok | Diisi dari **`measured-trails`** |
+| "Trek wisata jalan kaki" (`TrailSection`, `useTrails` → `/api/trails` → NusaJalur `/trails` Bearer) | Selalu `503`: kita tidak punya akun, dan endpoint itu bukan untuk antarkelompok | Diisi dari **`measured-trails`** |
 | `TrailCard` (jarak, durasi, kalori, langkah, tema, harga, kurator, tombol rute) | Jarak, durasi, kalori, langkah, dan tema ✅ **cocok**. Harga, kurator, dan koordinat awal tidak ada | Tetap dipakai; hapus harga, kurator, dan tombol rute; tambah badge kesulitan (`Mudah`/`Sedang`) |
-| "Tempat di sekitar" (**Gym / Taman / Faskes** dari `src/data/places.ts`) | Data contoh, ditulis tangan | **Gym/Taman/Faskes dihapus.** Diganti titik wisata dari **`destinations-nearby`**; kategori mengikuti data Salma (`taman`, `kuliner`, `heritage`, `sejarah`, `arsitektur`, …) |
+| "Tempat di sekitar" (**Gym / Taman / Faskes** dari `src/data/places.ts`) | Data contoh, ditulis tangan | **Gym/Taman/Faskes dihapus.** Diganti titik wisata dari **`destinations-nearby`**; kategori mengikuti data NusaJalur (`taman`, `kuliner`, `heritage`, `sejarah`, `arsitektur`, …) |
 | Tombol "Cari lebih jauh" (2 → 5 → 10 km) | Hanya menyaring data lokal | Kirim `radiusM` 1000 → 3000 → 5000 ke API |
-| Penanda di peta + tombol rute | ✅ Sudah cocok: Salma memberi `lat`/`lon` | Tap → layar rute ke titik itu |
+| Penanda di peta + tombol rute | ✅ Sudah cocok: NusaJalur memberi `lat`/`lon` | Tap → layar rute ke titik itu |
 | `PlaceCard` | Datanya dari `places.ts` | Kartu tempat wisata: nama, kategori, jarak darimu, deskripsi, "Bagian dari trek …", promo UMKM |
 
 **Dikerjakan, backend** (`core-service`):
 1. `.env`, `.env.example`, `docker-compose.yml`: ganti `SALMA_EMAIL` dan `SALMA_PASSWORD` dengan
    **`SALMA_API_KEY`**.
-2. `infrastructure/trailProvider.ts`: hapus login dan token. Satu fungsi kecil memanggil Salma dengan
+2. `infrastructure/trailProvider.ts`: hapus login dan token. Satu fungsi kecil memanggil NusaJalur dengan
    header `X-API-Key` dan coba ulang sekali kalau `502`. Fungsi itu dipakai untuk **dua** endpoint
-   Salma, dijalankan **bersamaan** (`Promise.all`):
+   NusaJalur, dijalankan **bersamaan** (`Promise.all`):
    - `GET /public/destinations-nearby?lat=&lon=&radius_m=` → `places`:
      `{ id, name, category, description, lat, lng, distanceM, trailId, trailTitle, umkmName, promo }`
    - `GET /public/measured-trails?min_kcal=&max_kcal=` → `trails`:
@@ -722,14 +722,14 @@ Catatan uji:
      peta hanya menampilkan titik dengan `trailId` yang sama (tap lagi untuk kembali ke semua);
    - **"Lokasi wisata di sekitar"** (data `places`): hapus `searchPlaces(...)` lokal dan pilihan
      **Gym / Taman / Faskes**;
-   - pilihan kategori **Semua** + kategori yang muncul di data Salma;
-   - peta berisi penanda titik Salma, dan tap penanda/kartu membuka rute ke `lat`/`lng` titik itu
+   - pilihan kategori **Semua** + kategori yang muncul di data NusaJalur;
+   - peta berisi penanda titik NusaJalur, dan tap penanda/kartu membuka rute ke `lat`/`lng` titik itu
      (`CUSTOM_DESTINATION_ID`; tambahkan parameter `name` supaya judul rute memakai nama tempat,
      bukan "Titik akhir");
    - "Cari lebih jauh" menaikkan `radiusM`;
-   - kosong → "Belum ada lokasi wisata di sekitarmu" (data Salma hanya ada di Bandung);
+   - kosong → "Belum ada lokasi wisata di sekitarmu" (data NusaJalur hanya ada di Bandung);
    - gagal → pesan "Lokasi wisata belum bisa dimuat", dan mode Olahraga tetap jalan;
-   - atribusi: "Data lokasi wisata dari NusaJalur (API kelompok Salma)".
+   - atribusi: "Data lokasi wisata dari NusaJalur".
 4. `src/components/cards.tsx`: `TrailCard` disesuaikan (hapus harga, kurator, dan tombol rute;
    tambah kesulitan). `PlaceCard` diganti kartu tempat wisata (lihat tabel di atas).
 5. `src/data/places.ts`: hapus `PlaceCategory` (Gym/Taman/Faskes), `PLACES`, `searchPlaces`,
@@ -743,13 +743,13 @@ Catatan uji:
 - `curl -H "X-API-Key: <kunci app>" "https://inggrisbng2.stei.site/api/trails?lat=-6.9036&lng=107.6265"`
   → `200` dengan sekitar 14 `places` dan 20 `trails`, dan log core-service berisi dua baris
   `[salma] … → 200`. Tambah `&minKcal=100&maxKcal=150` → 7 `trails`.
-- App: Sekitar → Wisata di Bandung menampilkan penanda dan kartu lokasi Salma; tap → rute ke tempat
+- App: Sekitar → Wisata di Bandung menampilkan penanda dan kartu lokasi NusaJalur; tap → rute ke tempat
   itu. Matikan internet atau isi kunci salah → pesan gagal muncul, dan mode Olahraga tetap jalan.
 
-### 4.3 Gizi kelompok Dani (Intakely) → ide makan ✅
+### 4.3 Gizi Intakely → ide makan ✅
 API: `https://jensenhuang.stei.fun`. Yang dipakai **hanya** `GET /api/v1/ingredients?q=`
-(`/api/v1/ingredients/compare` **tidak dipakai**). Header `X-API-Key` (partner key dari Dani,
-**hanya di `backend/.env`**), batas **10 request/detik** per key (dinaikkan Dani dari 2).
+(`/api/v1/ingredients/compare` **tidak dipakai**). Header `X-API-Key` (partner key dari Intakely,
+**hanya di `backend/.env`**), batas **10 request/detik** per key (dinaikkan Intakely dari 2).
 Data gizi dari USDA, **per 100 g**, nama makanan dalam bahasa Inggris.
 
 **Prinsip (versi sederhana, hanya yang wajib untuk syarat tugas):** app **tidak** memanggil Intakely
@@ -770,7 +770,7 @@ langsung. Core service kita meneruskan permintaannya:
 5. Daftarkan di `server.ts` dan daftar endpoint `system.ts` (dulu `app.ts` dan `root.ts`, digabung saat
    refactor).
 
-Dites di lokal (29 Nov, server Dani sedang mati, Cloudflare 530): `q=tempeh` → `503
+Dites di lokal (29 Nov, server Intakely sedang mati, Cloudflare 530): `q=tempeh` → `503
 NUTRITION_UNAVAILABLE`, `q` kosong → `400`, `/api/health` tetap `200`, log
 `[intakely] GET /api/v1/ingredients q="tempeh" → 530 (322 ms)`.
 
@@ -778,7 +778,7 @@ NUTRITION_UNAVAILABLE`, `q` kosong → `400`, `/api/health` tetap `200`, log
 1. `src/data/usda-names.ts`: kamus kecil nama bahan → kata kunci USDA (Tempe → `tempeh`, Bayam →
    `spinach raw`, …). Bahan yang tidak ada di kamus dilewati.
 2. `src/services/ApiService.ts`: `ApiService.nutrition(query)` → `GET /api/nutrition?q=` milik kita.
-3. `src/hooks/use-ingredient-nutrition.ts`: ambil gizi tiap bahan **satu per satu** (dulu batas Dani
+3. `src/hooks/use-ingredient-nutrition.ts`: ambil gizi tiap bahan **satu per satu** (dulu batas Intakely
    2 request/detik, sekarang 10). Gagal → status `unavailable`.
 
 > Bagian app ini akan diubah oleh revisi **2.8 R5**: gizi dihitung per porsi menu (gram bahan) dan
@@ -787,16 +787,16 @@ NUTRITION_UNAVAILABLE`, `q` kosong → `400`, `/api/health` tetap `200`, log
    berisi kalori, protein, lemak, karbo tiap bahan, plus atribusi sumber.
 
 Dicek di browser: saat layanan gagal muncul "Data gizi USDA sedang tidak tersedia…" dan layar resep
-tetap normal; dengan data contoh dari dokumen Dani, baris Telur (143 kkal) dan Bayam (23 kkal)
+tetap normal; dengan data contoh dari dokumen Intakely, baris Telur (143 kkal) dan Bayam (23 kkal)
 tampil.
 
-**Checkpoint:** setelah server Dani hidup, `GET /api/nutrition?q=tempeh` mengembalikan
+**Checkpoint:** setelah server Intakely hidup, `GET /api/nutrition?q=tempeh` mengembalikan
 `source: "usda"` dan daftar `items` berisi gizi tempeh.
-✅ **Lolos 8 Des:** dijalankan di laptop ke server Dani asli dengan partner key, `q=tempeh` → `200`.
+✅ **Lolos 8 Des:** dijalankan di laptop ke server Intakely asli dengan partner key, `q=tempeh` → `200`.
 Bukti log dari STB menyusul di 4.4.
 
 ### 4.4 Layanan integrasi dan bukti ⏳
-Alur gabungan: tempat (Salma) → rute dan kalori (kita) → makanan (Dani). Log setiap pemanggilan
+Alur gabungan: tempat (NusaJalur) → rute dan kalori (kita) → makanan (Intakely). Log setiap pemanggilan
 (waktu, endpoint, status, durasi) sebagai bukti. README.txt untuk layanan integrasi.
 
 **Checkpoint:** matikan satu API lain (atau arahkan ke URL salah), app tetap jalan dengan pesan yang

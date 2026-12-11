@@ -37,8 +37,8 @@ dan progres target harian**, serta meneruskan data **gizi** dan **trek wisata** 
  │  · error JSON seragam          │                                           · admin UI hanya  │
  │                                ├──▶ OSRM publik (rute jalan kaki)            lewat SSH tunnel│
  │                                ├──▶ Open-Meteo (elevasi)                                     │
- │                                ├──▶ API Intakely kelompok Dani (gizi)                        │
- │                                └──▶ API NusaJalur kelompok Salma (wisata jalan kaki)         │
+ │                                ├──▶ API Intakely (gizi)                                      │
+ │                                └──▶ API NusaJalur (wisata jalan kaki)                        │
  └──────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -91,8 +91,8 @@ core-service/src/
   infrastructure/        adapter ke luar (Anti-Corruption Layer)
     osrm.ts              rute jalan kaki (OSRM)
     openMeteo.ts         elevasi (Open-Meteo)
-    intakely.ts          gizi (API kelompok Dani)
-    trailProvider.ts     wisata jalan kaki (API kelompok Salma)
+    intakely.ts          gizi (API Intakely)
+    trailProvider.ts     wisata jalan kaki (API NusaJalur)
     jwt.ts               membuat dan memeriksa token login
     pocketbase/          klien PocketBase + fungsi simpan/baca user, profil, rencana jalan
   interfaces/http/       Express: middleware (API key, login), validasi, format error
@@ -109,7 +109,7 @@ diisi sebelum membuat rencana), dan `checkCanComplete` (hanya pemilik, hanya sek
 tidak bergantung pada Express, PocketBase, atau layanan luar.
 
 **Anti-Corruption Layer:** setiap layanan luar punya satu file adapter yang menerjemahkan format mereka
-ke model kita, misalnya OSRM (`lng,lat`, `distance`) menjadi `{ lat, lng }` dan `distanceM`, Salma
+ke model kita, misalnya OSRM (`lng,lat`, `distance`) menjadi `{ lat, lng }` dan `distanceM`, NusaJalur
 (`lon`, snake_case) menjadi `TourPlace` dan `Trail`. Kalau penyedia berubah, cukup satu file adapter yang diubah.
 
 Padanan istilah makalah DDD dengan kode:
@@ -238,19 +238,19 @@ beban STB dengan `docker stats` dan `free -h`. Database hanya berisi data uji.
 
 | Arah | Kelompok | Data | Status |
 |---|---|---|---|
-| Kami memakai | Kelompok Salma | `GET /public/destinations-nearby` dan `GET /public/measured-trails` (X-API-Key): lokasi wisata jalan kaki di sekitar + rute wisata terukur, dipakai di tab Sekitar → Wisata | ✅ Terhubung |
-| Kami memakai | Kelompok Dani | `GET /api/v1/ingredients` (partner key): info gizi bahan makanan | ✅ Terhubung |
+| Kami memakai | NusaJalur | `GET /public/destinations-nearby` dan `GET /public/measured-trails` (X-API-Key): lokasi wisata jalan kaki di sekitar + rute wisata terukur, dipakai di tab Sekitar → Wisata | ✅ Terhubung |
+| Kami memakai | Intakely | `GET /api/v1/ingredients` (partner key): info gizi bahan makanan | ✅ Terhubung |
 | Kami menyediakan | Semua kelompok | `POST /walk-plans/estimate`: rute, pace, dan kalori jalan/lari | ✅ Tersedia |
 | Kami menyediakan | Semua kelompok | `POST /walk-plans/terrain`: rekomendasi trek dari elevasi | ✅ Tersedia |
 
 ### Kesepakatan tertulis
 
-| | Kelompok Salma (NusaJalur) | Kelompok Dani (Intakely) |
+| | NusaJalur | Intakely |
 |---|---|---|
 | **Base URL** | `https://matchabaobei.stei.fun/api/v1` | `https://jensenhuang.stei.fun` |
 | **Endpoint yang dipakai** | `GET /public/destinations-nearby`, `GET /public/measured-trails` | `GET /api/v1/ingredients?q=` |
 | **Format data** | JSON; kita ubah ke `{ places, trails }` (camelCase, meter, `lat`/`lng`) | JSON gizi USDA per 100 g; kita ubah ke `{ source, items[].per100g }` |
-| **Autentikasi** | Header `X-API-Key` (kunci dari Salma, di `.env`) | Header `X-API-Key` (partner key dari Dani, di `.env`) |
+| **Autentikasi** | Header `X-API-Key` (kunci dari NusaJalur, di `.env`) | Header `X-API-Key` (partner key dari Intakely, di `.env`) |
 | **Batas pemanggilan** | 10 request/detik per kunci | 10 request/detik per kunci |
 | **Kalau gagal** | `503 TRAILS_UNAVAILABLE`, fitur lain tetap jalan | `503 NUTRITION_UNAVAILABLE`, fitur lain tetap jalan |
 | **Kontak** | Kelompok `matchabaobei`, lewat API Registry kelas | Kelompok `jensenhuang`, lewat API Registry kelas |
@@ -259,19 +259,19 @@ Untuk kelompok yang memakai API kita, kesepakatannya ada di
 [`PANDUAN-INTEGRASI.md`](PANDUAN-INTEGRASI.md): batas 10 request/detik per IP (lonjakan 20), satu
 API key per kelompok, kontak `inggrisbng2` lewat API Registry kelas.
 
-**API kelompok Salma** (NusaJalur, `https://matchabaobei.stei.fun/api/v1`). Endpoint kita
-`GET /api/trails?lat=&lng=&radiusM=&minKcal=&maxKcal=` memanggil dua endpoint publik Salma secara
+**API NusaJalur** (`https://matchabaobei.stei.fun/api/v1`). Endpoint kita
+`GET /api/trails?lat=&lng=&radiusM=&minKcal=&maxKcal=` memanggil dua endpoint publik NusaJalur secara
 bersamaan dengan header `X-API-Key` (`SALMA_API_KEY` di `.env`): `/public/destinations-nearby`
 (lokasi wisata di sekitar) dan `/public/measured-trails` (rute wisata terukur). Adapter
 `infrastructure/trailProvider.ts` menerjemahkan jawabannya ke `{ places, trails }` (camelCase, meter,
-`lng`). Server Salma kadang menjawab `502`, jadi dicoba ulang sekali. Bila server Salma mati atau kunci
+`lng`). Server NusaJalur kadang menjawab `502`, jadi dicoba ulang sekali. Bila server NusaJalur mati atau kunci
 belum diatur, `/trails` menjawab `503 TRAILS_UNAVAILABLE` dan fitur lain tetap jalan. Setiap
 pemanggilan dicatat di log core-service dengan awalan `[salma]` (tanpa kunci).
 
-**API kelompok Dani** (Intakely, `https://jensenhuang.stei.fun`). Server kita memanggil
+**API Intakely** (`https://jensenhuang.stei.fun`). Server kita memanggil
 `GET /api/v1/ingredients` dengan partner key (`INTAKELY_PARTNER_KEY` di `.env`). Adapter
 `infrastructure/intakely.ts` menerjemahkan jawabannya ke format gizi kita (per 100 g; `null` bila data
-tidak ada). Bila server Dani mati atau kunci belum diatur, `/nutrition` menjawab
+tidak ada). Bila server Intakely mati atau kunci belum diatur, `/nutrition` menjawab
 `503 NUTRITION_UNAVAILABLE`. Setiap pemanggilan dicatat dengan awalan `[intakely]`.
 
 ---

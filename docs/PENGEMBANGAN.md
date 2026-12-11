@@ -71,8 +71,8 @@ Masih tiruan (mock), harus diganti dengan API sungguhan:
 | Bagian | Lokasi sekarang | Nanti diganti dengan |
 |---|---|---|
 | Login | validasi lokal saja | `POST /api/auth/login` di core service kita |
-| Tempat di sekitar | `src/data/places.ts` | API Maps kelompok **Salma** |
-| Ide makan + gizi | `src/data/recipes.ts` | katalog kita + API Gizi kelompok **Dani** |
+| Tempat di sekitar | `src/data/places.ts` | API Maps kelompok **NusaJalur** |
+| Ide makan + gizi | `src/data/recipes.ts` | katalog kita + API Gizi kelompok **Intakely** |
 | Rute jalan | `src/services/route-service.ts` | core service kita (`/api/walk-plans`) |
 
 Belum ada: backend, `ApiService`, Jest, ikon/splash final, konfigurasi EAS build.
@@ -87,7 +87,7 @@ Kelompok 2 orang (slide 5).
 |---|---|---|
 | Rancangan | Model domain, aturan bisnis, makalah DDD | User story, alur layar, kebutuhan fitur |
 | Bangun | Core service + database + auth, Docker, deploy STB, tunnel | Aplikasi Expo, `ApiService`, state, form, loading/error |
-| Integrasi | Layanan integrasi (ACL ke Salma, Dani, Google/OSRM), kontrak API, API key | Mengonsumsi API kita + API Salma & Dani di app |
+| Integrasi | Layanan integrasi (ACL ke NusaJalur, Intakely, Google/OSRM), kontrak API, API key | Mengonsumsi API kita + API NusaJalur & Intakely di app |
 | Kualitas | OpenAPI/Swagger, README.pdf, README.txt, log bukti integrasi | Jest, tabel uji fungsional, laporan testing .pdf |
 | Rilis | URL publik + entri API Registry | Ikon, splash, `Aplikasi_Release.apk` |
 
@@ -98,12 +98,12 @@ Nilai individu dilihat dari kontribusi di GitHub, jadi **commit atas nama masing
 
 ## 4. API yang dipakai
 
-Kita memakai **3 API**. Syarat "≥ 2 kelompok lain" (slide 14) terpenuhi oleh Salma dan Dani.
+Kita memakai **3 API**. Syarat "≥ 2 kelompok lain" (slide 14) terpenuhi oleh NusaJalur dan Intakely.
 
 | API | Penyedia | Dipakai untuk | Jenis subdomain (bagi kita) |
 |---|---|---|---|
-| **Maps** | Kelompok **Salma** | Peta dan tempat olahraga/taman di sekitar pengguna | Generic |
-| **Info gizi bahan makanan** | Kelompok **Dani** | Kalori dan gizi bahan untuk ide makan | Generic |
+| **Maps** | Kelompok **NusaJalur** | Peta dan tempat olahraga/taman di sekitar pengguna | Generic |
+| **Info gizi bahan makanan** | Kelompok **Intakely** | Kalori dan gizi bahan untuk ide makan | Generic |
 | **Rute jalan sehat** | **Kita sendiri** (core service di STB) | Rute jalan kaki + kalori terbakar + progres target | **Core** |
 
 Mesin perhitungan rute di dalam core service: **OSRM** (sudah diputuskan).
@@ -126,7 +126,7 @@ Hasil tes API publik lain (kalau nanti dibutuhkan):
 | Nominatim | 200 | Ubah nama tempat jadi koordinat |
 | Overpass | timeout | Tidak stabil. Kalau dipakai, wajib cache |
 
-### Yang harus disepakati dengan Salma dan Dani (slide 14 poin 3)
+### Yang harus disepakati dengan NusaJalur dan Intakely (slide 14 poin 3)
 
 Tulis di README **kedua** kelompok:
 
@@ -149,14 +149,14 @@ Sesuai slide 11: **STB hanya untuk microservice.** Layanan integrasi dijalankan 
 ```
 ┌─────────────────┐      ┌──────────────────────────┐
 │ Aplikasi Mobile │ ───▶ │ Layanan Integrasi        │   (laptop / VM / server lain,
-│ FullyFilled     │      │ ACL Salma · ACL Dani     │    BUKAN di STB)
+│ FullyFilled     │      │ ACL NusaJalur · ACL Intakely     │    BUKAN di STB)
 │ (Expo)          │      │ cache · timeout · retry  │
 └─────────────────┘      └───────┬─────────┬────────┘
                                  │         │
                 ┌────────────────┘         └─────────────┬──────────────────┐
                 ▼                                        ▼                  ▼
 ┌──────────────── STB kita (Docker) ──────────────┐  API Maps          API Gizi
-│ tunnel ─▶ gateway (Nginx, rate limit)           │  kelompok Salma    kelompok Dani
+│ tunnel ─▶ gateway (Nginx, rate limit)           │  NusaJalur    Intakely
 │              │                                  │
 │              ▼                                  │
 │   core-service (Express) ── auth (JWT / API key)│
@@ -185,9 +185,9 @@ di nama endpoint, nama class, struktur folder, README, dan video.
 |---|---|---|
 | **Core** | Rencana jalan sehat: rute + kalori menuju target harian | Kita (core service di STB) |
 | **Core / Supporting** | Target dan progres berat badan | Kita |
-| **Supporting** | Ide makan dari bahan yang dimiliki | Kita, memakai data gizi Dani |
-| **Generic** | Peta dan lokasi tempat | Kelompok Salma |
-| **Generic** | Data gizi bahan makanan | Kelompok Dani |
+| **Supporting** | Ide makan dari bahan yang dimiliki | Kita, memakai data gizi Intakely |
+| **Generic** | Peta dan lokasi tempat | NusaJalur |
+| **Generic** | Data gizi bahan makanan | Intakely |
 | **Generic** | Mesin perhitungan rute | OSRM |
 | **Generic** | Autentikasi | Kita (JWT + API key) |
 
@@ -203,10 +203,10 @@ Logika itu **harus ada di kode kita**, OSRM hanya menghitung jarak dan jalur.
 | **Identity** | Pengguna, login, JWT, API key kelompok lain | Core service (STB) |
 | **Aktivitas & Rute** | Rencana jalan, kalori, target harian, progres | Core service (STB) |
 | **Makan** | Ide makan dari bahan, dihubungkan dengan gizi | App / layanan integrasi |
-| **Maps** (milik Salma) | Tempat, koordinat, kategori | Di luar, diakses lewat ACL |
-| **Nutrition** (milik Dani) | Gizi per bahan | Di luar, diakses lewat ACL |
+| **Maps** (milik NusaJalur) | Tempat, koordinat, kategori | Di luar, diakses lewat ACL |
+| **Nutrition** (milik Intakely) | Gizi per bahan | Di luar, diakses lewat ACL |
 
-Tiap context punya model sendiri. Contoh: "tempat" di context Salma bisa berbentuk
+Tiap context punya model sendiri. Contoh: "tempat" di context NusaJalur bisa berbentuk
 `{name, lat, lon, category}`, sedangkan bagi kita itu "titik tujuan jalan kaki". Jangan dicampur;
 terjemahkan lewat ACL.
 
@@ -214,8 +214,8 @@ terjemahkan lewat ACL.
 
 | Hubungan | Pola DDD | Artinya |
 |---|---|---|
-| Kita → Salma (Maps) | Customer–Supplier | Kita pelanggan; kebutuhan kita disepakati dengan mereka |
-| Kita → Dani (Gizi) | Customer–Supplier | Sama seperti di atas |
+| Kita → NusaJalur (Maps) | Customer–Supplier | Kita pelanggan; kebutuhan kita disepakati dengan mereka |
+| Kita → Intakely (Gizi) | Customer–Supplier | Sama seperti di atas |
 | Kita → OSRM | Conformist | Kita mengikuti format mereka, tidak bisa minta diubah |
 | Semua hubungan keluar | **Anti-Corruption Layer (ACL)** | Lapisan penerjemah supaya format luar tidak masuk ke model kita |
 
@@ -498,7 +498,7 @@ Urutan koordinat OSRM adalah **longitude dulu, baru latitude**.
 Aturan slide 14:
 
 1. **Menyediakan:** API publik + dokumentasi, API key untuk kelompok lain, satu akun uji.
-2. **Memakai ≥ 2 kelompok lain:** data Salma dan Dani dipakai **nyata** di fitur, bukan dipanggil sekali.
+2. **Memakai ≥ 2 kelompok lain:** data NusaJalur dan Intakely dipakai **nyata** di fitur, bukan dipanggil sekali.
 3. **Kesepakatan tertulis** di README kedua kelompok.
 4. **Tahan gangguan:** kalau API lain mati, aplikasi tetap jalan.
 5. **Bukti:** screenshot / log pemanggilan, dijelaskan di README dan ditunjukkan di video.
@@ -507,11 +507,11 @@ Aturan slide 14:
 
 Satu alur yang memakai ketiga API:
 
-1. Pengguna membuka **peta** dan memilih taman / tempat olahraga terdekat → **API Salma**.
+1. Pengguna membuka **peta** dan memilih taman / tempat olahraga terdekat → **API NusaJalur**.
 2. App meminta **rute jalan kaki** ke tempat itu, lengkap dengan estimasi kalori dan sisa target
    hari ini → **API kita**.
 3. Setelah jalan selesai, app menyarankan **makanan** dari bahan yang dimiliki, dengan info gizi
-   yang pas dengan kalori yang terbakar → **API Dani**.
+   yang pas dengan kalori yang terbakar → **API Intakely**.
 
 ### 10.2 Aturan ketahanan di layanan integrasi dan app
 
@@ -551,7 +551,7 @@ Isi yang diharapkan:
 - Base URL dari konfigurasi (`app.json` → `extra`, atau env Expo), **https**.
 - Satu fungsi `request()` bersama: pasang JWT, timeout, ubah error jadi pesan yang ramah.
 - Fungsi per fitur: `login`, `getTarget`, `createWalkPlan`, `completeWalkPlan`, `getProgressToday`,
-  `getNearbyPlaces` (Salma), `getNutrition` (Dani).
+  `getNearbyPlaces` (NusaJalur), `getNutrition` (Intakely).
 - Mode mock yang bisa dinyalakan, supaya app tetap bisa dikembangkan sebelum API online.
 - API key kelompok lain **tidak** disimpan di app. Panggil lewat layanan integrasi.
 
@@ -559,7 +559,7 @@ Isi yang diharapkan:
 
 - Jest untuk fungsi murni di `src/utils/` dan untuk `ApiService` (dengan fetch tiruan).
 - Tabel uji fungsional: skenario, langkah, hasil yang diharapkan, hasil nyata, status.
-- Uji integrasi: panggil API kita, Salma, dan Dani; uji juga skenario API mati.
+- Uji integrasi: panggil API kita, NusaJalur, dan Intakely; uji juga skenario API mati.
 
 ### 11.3 Rilis
 
@@ -591,7 +591,7 @@ perbaikan. Tenggat resmi tetap batas paling akhir: Registry 29 Nov, final 13 Des
 | Pilih nama domain, daftar di API Registry | Review kontrak bersama A |
 | Tulis `openapi.yaml` v1 (bagian 7) | Buat `ApiService.ts` + mode mock sesuai kontrak |
 | Kerangka `core-service` dengan struktur DDD + `/api/health` | Sambungkan layar masuk ke `ApiService` (mock) |
-| `docker-compose.yml` + Nginx, deploy ke STB, pasang tunnel | Hubungi Salma dan Dani: kontrak, API key, akun uji |
+| `docker-compose.yml` + Nginx, deploy ke STB, pasang tunnel | Hubungi NusaJalur dan Intakely: kontrak, API key, akun uji |
 | ✅ `curl https://namakelompok.stei.xxx/api/health` berhasil | Pasang Jest, tulis test pertama untuk `src/utils/` |
 
 ### Hari 2: domain, auth, integrasi
@@ -599,24 +599,24 @@ perbaikan. Tenggat resmi tetap batas paling akhir: Registry 29 Nov, final 13 Des
 | A · Backend | B · Mobile |
 |---|---|
 | Auth: register, login JWT, middleware, API key per kelompok | Layar rute dan progres memakai `ApiService` |
-| Domain: `RencanaJalan`, value object, `KalkulatorKalori`, repository | Layar tempat memakai data Salma (asli atau mock) |
-| Adapter OSRM + cache + timeout | Ide makan memakai data gizi Dani (asli atau mock) |
+| Domain: `RencanaJalan`, value object, `KalkulatorKalori`, repository | Layar tempat memakai data NusaJalur (asli atau mock) |
+| Adapter OSRM + cache + timeout | Ide makan memakai data gizi Intakely (asli atau mock) |
 | Swagger UI online, isi Registry lengkap (status Online) | Keadaan loading, error, kosong, dan API mati di semua layar |
-| Layanan integrasi (di luar STB) dengan ACL Salma dan Dani | Ganti mock dengan API kita yang sudah online |
+| Layanan integrasi (di luar STB) dengan ACL NusaJalur dan Intakely | Ganti mock dengan API kita yang sudah online |
 
 ### Hari 3: uji, rilis, dokumen
 
 | A · Backend | B · Mobile |
 |---|---|
 | Uji end-to-end bersama B | Uji end-to-end bersama A |
-| Log bukti pemanggilan API Salma dan Dani | Ikon, splash, build EAS → `Aplikasi_Release.apk` |
+| Log bukti pemanggilan API NusaJalur dan Intakely | Ikon, splash, build EAS → `Aplikasi_Release.apk` |
 | README.pdf backend, README.txt layanan integrasi | Tabel uji fungsional, laporan testing .pdf |
 | Tulis kesepakatan integrasi di README kedua kelompok | README app: cara menjalankan, akun demo |
 
 ### Setelah itu: video dan cadangan
 
 - Rekam video: kedua anggota tampil, jelaskan bounded context → kode → demo alur gabungan, dan beri
-  tanggapan atas rancangan kelompok Salma dan Dani (slide 21a).
+  tanggapan atas rancangan NusaJalur dan Intakely (slide 21a).
 - Upload ke YouTube, cek semua URL masih hidup, kumpulkan di Edunex.
 - Sisa hari dipakai untuk perbaikan bug dan merespons issue dari kelompok yang memakai API kita
   (penilaian sejawat).
@@ -629,7 +629,7 @@ perbaikan. Tenggat resmi tetap batas paling akhir: Registry 29 Nov, final 13 Des
 | STB mati atau hang | `mem_limit`, `restart: unless-stopped`, backup DB. Rusak → lapor asisten, pakai VM Proxmox lab |
 | Tunnel down / 502 | Cek log tunnel dan gateway; tes sejak hari 1 |
 | OSRM publik lambat, menolak, atau membatasi | Cache, timeout, User-Agent jelas, rate limit, pesan error yang rapi |
-| API Salma / Dani belum siap | Mock dari kontrak, lapor asisten kalau lewat 29 Nov |
+| API NusaJalur / Intakely belum siap | Mock dari kontrak, lapor asisten kalau lewat 29 Nov |
 | Build EAS lama atau gagal | Coba build di hari 2–3, jangan di malam terakhir |
 | URL mati saat dinilai | Cek uptime sebelum dan sesudah pengumpulan |
 
@@ -670,7 +670,7 @@ Kode aplikasi ikut terunduh ke STB tetapi tidak dijalankan.
 
 | Komponen | Bobot | Yang harus terlihat |
 |---|---|---|
-| Fungsionalitas & integrasi API | 35% | Alur gabungan Salma → kita → Dani berjalan |
+| Fungsionalitas & integrasi API | 35% | Alur gabungan NusaJalur → kita → Intakely berjalan |
 | Tampilan & kemudahan | 15% | Desain Figma + Nyam, keadaan kosong dan error yang ramah |
 | Kode, testing, debugging | 20% | Jest, tabel uji, uji integrasi |
 | Branding, APK, README | 15% | Ikon, splash, APK release, README |
@@ -683,7 +683,7 @@ respons atas issue). Balas issue dengan cepat.
 
 ## 14. Keamanan dan rahasia
 
-- **Jangan commit:** `.env`, token tunnel, JWT secret, password PocketBase, API key dari Salma/Dani, PDF tugas
+- **Jangan commit:** `.env`, token tunnel, JWT secret, password PocketBase, API key dari NusaJalur/Intakely, PDF tugas
   (berisi kredensial akun Cloudflare kelas).
 - Tambahkan ke `.gitignore`: `.env`, `*.pdf` dari dosen (atau pindahkan PDF ke luar folder repo).
 - Commit `.env.example` berisi nama variabel tanpa nilai.
@@ -714,11 +714,11 @@ Isi kolom "Keputusan" begitu sudah disepakati.
 | Port tujuan tunnel untuk `/api` | `localhost:80` (aturan asisten) / `localhost:8081` (gateway kita) | ✅ **`localhost:80` = gateway kita**, sama di laptop dan STB |
 | Database | SQLite / PocketBase / PostgreSQL | ✅ **PocketBase** |
 | Mesin rute | Google Routes / OSRM | ✅ **OSRM** (`routing.openstreetmap.de/routed-foot`) |
-| API kelompok lain | | ✅ Maps: kelompok Salma · Gizi: kelompok Dani |
+| API kelompok lain | | ✅ Maps: NusaJalur · Gizi: Intakely |
 | Struktur repo | 2 repo / monorepo | ✅ **Monorepo**: app di root, backend di `backend/` |
 | Tempat layanan integrasi | Laptop / VM / server lain / digabung di app | |
-| Kontrak API Salma | Endpoint, format, auth | |
-| Kontrak API Dani | Endpoint, format, auth | |
+| Kontrak API NusaJalur | Endpoint, format, auth | |
+| Kontrak API Intakely | Endpoint, format, auth | |
 
 ---
 

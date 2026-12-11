@@ -59,8 +59,8 @@ benar-benar dipakai dan di mana class itu dibuat (`new ...` di file route).
 | T6 | **Cek jarak 200 m–15 km ditulis dua kali** | Kalau batasnya diubah, mudah lupa salah satu | `application/estimateWalk.ts`, `assessRouteTerrain.ts` |
 | T7 | **Use case yang hanya meneruskan**: `register`, `getMe`, `updateProfile`, `listWalkPlans` cuma memanggil repository | Satu lompatan file tanpa manfaat | `application/account.ts`, `walkPlans.ts` |
 | T8 | **Helper validasi ganda**: `trails.ts` punya `queryText` dan `queryNumber` sendiri, terpisah dari `validation.ts` | Dua cara validasi yang berbeda | `routes/trails.ts` |
-| T9 | **Adapter Salma terlalu rumit**: menebak 3–5 nama field per data (`pick(...)`) karena kontraknya belum pasti | 160 baris untuk memetakan satu daftar | `infrastructure/salmaTrailProvider.ts` |
-| T10 | **Adapter gizi tidak ada**: response API Dani diteruskan apa adanya, jadi format mereka bocor ke aplikasi kita | Tidak konsisten dengan fitur lain; melanggar Anti-Corruption Layer | `routes/nutrition.ts` |
+| T9 | **Adapter NusaJalur terlalu rumit**: menebak 3–5 nama field per data (`pick(...)`) karena kontraknya belum pasti | 160 baris untuk memetakan satu daftar | `infrastructure/salmaTrailProvider.ts` |
+| T10 | **Adapter gizi tidak ada**: response API Intakely diteruskan apa adanya, jadi format mereka bocor ke aplikasi kita | Tidak konsisten dengan fitur lain; melanggar Anti-Corruption Layer | `routes/nutrition.ts` |
 | T11 | **Daftar endpoint ditulis di 5 tempat**: `root.ts`, `docs.ts`, `openapi.yaml`, `README.md`, `PANDUAN-INTEGRASI.md` | Mudah tidak sinkron, dan terasa bloated | berbagai file |
 | T12 | **Folder dalam**: `src/interfaces/http/routes/…` sehingga import berbentuk `../../../domain/…` | Path panjang, sulit dibaca | `interfaces/http/` |
 | T13 | **Nama yang membingungkan**: fungsi `priority()` di `config.ts` sebenarnya berarti "ambil env, wajib ada" | Nama tidak sesuai isi | `config.ts` |
@@ -102,7 +102,7 @@ infrastructure/<luar>.ts bicara ke dunia luar (PocketBase, OSRM, API kelompok la
 2. **Route tidak berisi aturan bisnis.** Route hanya membaca dan memvalidasi input, memanggil
    application, lalu mengirim JSON.
 3. **Pengecualian:** fitur yang hanya meneruskan data dari layanan luar tanpa aturan bisnis (trek
-   Salma, gizi Dani) boleh dipanggil langsung dari route ke `infrastructure`.
+   NusaJalur, gizi Intakely) boleh dipanggil langsung dari route ke `infrastructure`.
 4. **Tanpa interface atau class** kecuali benar-benar ada lebih dari satu implementasi.
 5. **Satu file maksimal sekitar 200 baris.** Kalau lebih, pecah berdasarkan konsep domain, bukan
    berdasarkan jenis kode.
@@ -128,8 +128,8 @@ src/
   infrastructure/
     osrm.ts                 rute jalan kaki (OSRM)
     openMeteo.ts            elevasi (Open-Meteo)
-    salma.ts                trek wisata (API kelompok Salma)
-    intakely.ts             gizi (API kelompok Dani)                                        ← baru, dari routes/nutrition.ts
+    salma.ts                trek wisata (API NusaJalur)
+    intakely.ts             gizi (API Intakely)                                        ← baru, dari routes/nutrition.ts
     jwt.ts                  buat dan cek token
     pocketbase.ts           klien PocketBase (login superuser, request)
     repositories.ts         fungsi simpan/baca: user, profile, walk plan
@@ -212,7 +212,7 @@ kelompok lain tidak rusak.
 | **1. Rapikan HTTP** | Gabung `plans.ts` ke `walkPlans.ts`. Gabung `root` + `health` + `docs` jadi `system.ts`. Gabung `apiKey` + `requireUser` jadi `middleware.ts`. Pindahkan `queryText`/`queryNumber` ke `validation.ts`. Ganti nama `priority()` jadi `env()` | T1, T8, T13 | Rendah |
 | **2. Rapikan domain** | Gabung `walk` + `activity` + `terrain` jadi `domain/walk.ts`. Pecah `user.ts` jadi `account.ts` dan `walkPlan.ts`. Pindahkan aturan (pemilik, sekali selesai, berat wajib, batas jarak) ke fungsi domain | T2, T3, T5, T6 | Sedang |
 | **3. Hapus lapisan perantara** | Interface + class + `deps` diganti fungsi biasa. Gabung `estimateWalk` + `assessRouteTerrain` jadi `application/walk.ts`. Use case yang hanya meneruskan dihapus; route langsung memanggil repository | T4, T7 | Sedang |
-| **4. Integrasi luar** | Buat `infrastructure/intakely.ts` (terjemahkan format gizi Dani). Sederhanakan `salma.ts` jadi pemetaan langsung setelah ada contoh response asli dari kelompok Salma | T9, T10 | Sedang (format `/nutrition` bisa berubah, jadi cek aplikasi) |
+| **4. Integrasi luar** | Buat `infrastructure/intakely.ts` (terjemahkan format gizi Intakely). Sederhanakan `salma.ts` jadi pemetaan langsung setelah ada contoh response asli dari NusaJalur | T9, T10 | Sedang (format `/nutrition` bisa berubah, jadi cek aplikasi) |
 | **5. Ratakan folder** | `interfaces/http/` → `http/`. Gabung `app.ts` ke `server.ts`. Uji ulang apakah `getJsonIpv4` masih perlu; kalau tidak, ganti dengan `fetch` biasa | T12, T14 | Rendah |
 | **6. Dokumentasi** | `/api/docs` jadi satu-satunya daftar endpoint. `README.md` dipersingkat (arsitektur + cara menjalankan). Putuskan bersama tim apakah `openapi.yaml` dan `PANDUAN-INTEGRASI.md` masih wajib dikumpulkan; kalau tidak, hapus | T11 | Rendah |
 
@@ -225,9 +225,9 @@ perbandingan response (HTTP dasar, 27 skenario end-to-end dengan layanan tiruan,
 - Folder `interfaces/http/` dan `infrastructure/pocketbase/` **tetap dipakai**, tidak diratakan
   menjadi `http/`, `pocketbase.ts`, dan `repositories.ts`. Yang dikerjakan di tahap 5 hanya
   penggabungan `app.ts` ke `server.ts`.
-- Adapter Salma bernama `infrastructure/trailProvider.ts`, bukan `salma.ts`.
+- Adapter NusaJalur bernama `infrastructure/trailProvider.ts`, bukan `salma.ts`.
 - `getJsonIpv4` di `openMeteo.ts` dipertahankan sampai `fetch` biasa terbukti jalan di STB.
-- Penyederhanaan adapter Salma (tahap 4) **belum dikerjakan**: menunggu contoh response asli.
+- Penyederhanaan adapter NusaJalur (tahap 4) **belum dikerjakan**: menunggu contoh response asli.
 - Tahap 6: `openapi.yaml` disimpan, `PANDUAN-INTEGRASI.md` dipersingkat (860 → ±250 baris),
   `README.md` diperbarui sesuai struktur baru, dan `/api/docs` menjadi rujukan utama daftar endpoint.
 

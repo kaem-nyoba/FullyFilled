@@ -54,12 +54,12 @@ Invoke-RestMethod -Method Post -Uri "$env:FF/walk-plans/estimate" -Headers @{ "X
 (Invoke-RestMethod -Method Post -Uri "$env:FF/walk-plans/terrain" -Headers @{ "X-API-Key" = $env:FF_KEY } -ContentType "application/json" -Body '{"origin":{"lat":-6.9025,"lng":107.6187},"destination":{"lat":-6.8990,"lng":107.6130}}').terrain
 ```
 
-**Integrasi Salma (`/trails`):**
+**Integrasi NusaJalur (`/trails`):**
 ```powershell
 $t = Invoke-RestMethod -Uri "$env:FF/trails?lat=-6.9025&lng=107.6187&radiusM=3000" -Headers @{ "X-API-Key" = $env:FF_KEY }; "tempat: $($t.places.Count) · trek: $($t.trails.Count)"
 ```
 
-**Integrasi Dani (`/nutrition`):**
+**Integrasi Intakely (`/nutrition`):**
 ```powershell
 $n = Invoke-RestMethod -Uri "$env:FF/nutrition?q=tempeh" -Headers @{ "X-API-Key" = $env:FF_KEY }; "source: $($n.source) · item: $($n.items.Count)"; $n.items[0].per100g
 ```
@@ -75,8 +75,8 @@ curl.exe -s -o NUL -w "%{http_code}
 | `200` dan `"database":"ok"` | Semua jalan | — |
 | `"database":"down"` | core-service hidup, PocketBase mati | Bagian 4: `docker compose ps`, restart `pocketbase` |
 | `401 UNAUTHORIZED` | API key salah atau kosong | Cek `.env.local`; kunci harus terdaftar di `API_KEYS` di `.env` STB |
-| `503 TRAILS_UNAVAILABLE` | `SALMA_API_KEY` kosong di STB, atau server Salma mati | Bagian 6.2 (cek `.env`), bagian 5 (log `[salma]`) |
-| `503 NUTRITION_UNAVAILABLE` | Partner key Dani kosong, atau server Dani mati | Bagian 6.2, bagian 5 (log `[intakely]`) |
+| `503 TRAILS_UNAVAILABLE` | `SALMA_API_KEY` kosong di STB, atau server NusaJalur mati | Bagian 6.2 (cek `.env`), bagian 5 (log `[salma]`) |
+| `503 NUTRITION_UNAVAILABLE` | Partner key Intakely kosong, atau server Intakely mati | Bagian 6.2, bagian 5 (log `[intakely]`) |
 | `503 ROUTING_UNAVAILABLE` / `ELEVATION_UNAVAILABLE` | OSRM atau Open-Meteo tidak terjangkau dari STB | Bagian 3: cek internet dan DNS STB |
 | `error code: 1033`, `530` | Cloudflare tidak bisa menghubungi tunnel | Bagian 7 |
 | `502 Bad Gateway` (HTML Cloudflare) | Tunnel hidup, tapi gateway di STB mati | Bagian 4: `docker compose ps` |
@@ -214,7 +214,7 @@ docker image prune -f
 
 ## 5. Log bukti integrasi (untuk laporan)
 
-Setiap pemanggilan ke Salma dan Dani dicatat core-service **tanpa kunci**.
+Setiap pemanggilan ke NusaJalur dan Intakely dicatat core-service **tanpa kunci**.
 
 **10 baris terakhir integrasi:**
 ```bash
@@ -371,7 +371,7 @@ sudo bt restart
 3. **Di STB:** `curl http://127.0.0.1/api/health`.
    - `200` → masalah di tunnel: lanjut ke bagian 7.
    - Gagal → masalah di Docker: lanjut ke bagian 4 (`docker compose ps`, `logs`).
-4. **Fitur luar gagal** (rute, trek, Salma, Dani): cek internet dan DNS STB (bagian 3), lalu log integrasi (bagian 5).
+4. **Fitur luar gagal** (rute, trek, NusaJalur, Intakely): cek internet dan DNS STB (bagian 3), lalu log integrasi (bagian 5).
 
 ---
 

@@ -18,8 +18,8 @@ tanpa aplikasi diet yang rumit.
 | Kebutuhan | Fitur di aplikasi | Layar |
 |---|---|---|
 | Menetapkan target yang realistis | Berat sekarang, target, data tubuh opsional, pantangan makan | Target |
-| Tahu makan apa yang pas | Katalog menu dengan gizi per porsi (USDA, lewat API kelompok Dani) | Ide Makan, Resep |
-| Tahu tempat jalan yang dekat dan aman | Lokasi wisata jalan kaki + rute wisata terukur (API kelompok Salma) | Sekitar → Wisata |
+| Tahu makan apa yang pas | Katalog menu dengan gizi per porsi (USDA, lewat API Intakely) | Ide Makan, Resep |
+| Tahu tempat jalan yang dekat dan aman | Lokasi wisata jalan kaki + rute wisata terukur (API NusaJalur) | Sekitar → Wisata |
 | Tahu jarak, durasi, dan kalori terbakar | Rute, pace, dan kalori jalan/lari dari microservice sendiri | Rute |
 | Menyimpan rencana dan melihat progres | Rencana tersimpan di akun, progres harian | Rencanamu, Beranda |
 | Tetap bisa dipakai saat koneksi lemah | Timeout, coba ulang otomatis, tombol "Coba lagi", data cadangan di HP | Semua layar yang memakai API |
@@ -55,9 +55,8 @@ Akun ini sungguhan di server (JWT), bukan tiruan.
 1. Di layar **Kenalan**, ketuk **Aku sudah punya akun**, lalu **Masuk** dengan akun demo.
 2. Buka tab **Target**, isi berat sekarang dan target (coba isi salah, pesan error muncul), lalu **Simpan target**.
 3. Buka tab **Ide makan**, ketuk satu menu: pop up menampilkan kalori, protein, lemak, dan karbo per porsi
-   (dihitung dari API gizi kelompok Dani). **Lihat resep lengkap** membuka layar Resep.
-4. Buka tab **Sekitar** → **Wisata**: peta dan daftar lokasi wisata jalan kaki di Bandung dari API kelompok
-   Salma, plus rute wisata terukur. Ubah jarak pencarian lewat chip km.
+   (dihitung dari API gizi Intakely). **Lihat resep lengkap** membuka layar Resep.
+4. Buka tab **Sekitar** → **Wisata**: peta dan daftar lokasi wisata jalan kaki di Bandung dari API NusaJalur, plus rute wisata terukur. Ubah jarak pencarian lewat chip km.
 5. Ketuk satu tempat → **layar Rute** menampilkan jarak, durasi, pace, dan kalori untuk jalan santai,
    lari pelan, dan lari sedang (`POST /walk-plans/estimate`), serta badge trek landai/berbukit.
 6. Simpan rencana, lalu lihat di halaman **Rencanamu**.
@@ -91,10 +90,10 @@ Semua panggilan API dari aplikasi lewat [`src/services/ApiService.ts`](src/servi
 | `terrain()` | `POST /walk-plans/terrain` | Sendiri (elevasi Open-Meteo) | Rute (badge trek) |
 | `createWalkPlan()`, `listWalkPlans()` | `/walk-plans` | Sendiri | Rute (simpan rencana), Rencanamu |
 | `progressToday()` | `GET /progress/today` | Sendiri | Beranda |
-| `trails()` | `GET /trails` | **Kelompok Salma** (NusaJalur) lewat backend | Sekitar → Wisata |
-| `nutrition()` | `GET /nutrition?q=` | **Kelompok Dani** (Intakely, USDA) lewat backend | Ide Makan, Resep |
+| `trails()` | `GET /trails` | **NusaJalur** lewat backend | Sekitar → Wisata |
+| `nutrition()` | `GET /nutrition?q=` | **Intakely** (USDA) lewat backend | Ide Makan, Resep |
 
-API kelompok Salma dan Dani dipanggil lewat backend kita, bukan langsung dari aplikasi, supaya kunci
+API NusaJalur dan Intakely dipanggil lewat backend kita, bukan langsung dari aplikasi, supaya kunci
 partner hanya ada di server dan tidak ikut ter-bundle di APK. Aplikasi hanya membawa API key aplikasi
 (`EXPO_PUBLIC_FULLYFILLED_API_KEY`) yang bisa dicabut per kelompok.
 
@@ -157,8 +156,8 @@ eksternal, sehingga tetap jalan di Expo Go.
 ## Data dan atribusi
 
 - Peta: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
-- Gizi: USDA FoodData Central, lewat API Intakely (kelompok Dani).
-- Lokasi wisata dan rute wisata: NusaJalur (kelompok Salma).
+- Gizi: USDA FoodData Central, lewat API Intakely.
+- Lokasi wisata dan rute wisata: NusaJalur.
 - Foto menu: lihat [assets/images/menu/SOURCES.md](assets/images/menu/SOURCES.md).
 
 Efek liquid glass asli hanya muncul di iOS yang mendukungnya. Di perangkat lain dan di web dipakai

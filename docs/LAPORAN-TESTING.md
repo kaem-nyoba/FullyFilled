@@ -74,14 +74,14 @@ Isi **Hasil nyata** dan **Status** (Lulus / Gagal) setelah dicoba.
 | I1 | API sendiri | Health | `GET /api/health` dari browser | `status: ok`, `database: ok` | | |
 | I2 | API sendiri | Estimasi rute | Layar Rute dengan internet normal | Angka berasal dari `/walk-plans/estimate`, bukan data statis | | |
 | I3 | API sendiri | Elevasi | Layar Rute | Badge trek landai/berbukit muncul | | |
-| I4 | Salma | Data nyata | Sekitar → Wisata di Bandung | Lokasi dan trek dari NusaJalur tampil, tap tempat membuka rute | | |
-| I5 | Salma | Di luar Bandung | Atur titik awal di luar Bandung | Keadaan kosong "Belum ada wisata di dekatmu" | | |
-| I6 | Salma | API mati, belum ada cache | Mode pesawat lalu buka Wisata pada titik baru | Pesan "Data wisata belum bisa dimuat" + tombol Coba lagi; mode Olahraga tetap jalan; tidak crash | | |
-| I7 | Salma | API mati, ada cache | Buka Wisata (berhasil), mode pesawat, muat ulang | Data tersimpan tampil dengan label "data tersimpan (… lalu)" + tombol Muat ulang | | |
-| I8 | Dani | Data nyata | Ide Makan → ketuk Tempe bacem | Total kalori sekitar 238 kkal, tabel per bahan | | |
-| I9 | Dani | API mati, belum ada cache | Mode pesawat, buka menu yang belum pernah dibuka | Pesan "Data gizi sedang tidak tersedia" + tombol Coba lagi; daftar menu tetap tampil | | |
-| I10 | Dani | Coba lagi | Nyalakan internet, ketuk Coba lagi | Gizi muncul | | |
-| I11 | Dani | API mati, ada cache | Buka menu (berhasil), mode pesawat, buka lagi menu lain yang pernah dibuka | Gizi tetap tampil dari cadangan | | |
+| I4 | NusaJalur | Data nyata | Sekitar → Wisata di Bandung | Lokasi dan trek dari NusaJalur tampil, tap tempat membuka rute | | |
+| I5 | NusaJalur | Di luar Bandung | Atur titik awal di luar Bandung | Keadaan kosong "Belum ada wisata di dekatmu" | | |
+| I6 | NusaJalur | API mati, belum ada cache | Mode pesawat lalu buka Wisata pada titik baru | Pesan "Data wisata belum bisa dimuat" + tombol Coba lagi; mode Olahraga tetap jalan; tidak crash | | |
+| I7 | NusaJalur | API mati, ada cache | Buka Wisata (berhasil), mode pesawat, muat ulang | Data tersimpan tampil dengan label "data tersimpan (… lalu)" + tombol Muat ulang | | |
+| I8 | Intakely | Data nyata | Ide Makan → ketuk Tempe bacem | Total kalori sekitar 238 kkal, tabel per bahan | | |
+| I9 | Intakely | API mati, belum ada cache | Mode pesawat, buka menu yang belum pernah dibuka | Pesan "Data gizi sedang tidak tersedia" + tombol Coba lagi; daftar menu tetap tampil | | |
+| I10 | Intakely | Coba lagi | Nyalakan internet, ketuk Coba lagi | Gizi muncul | | |
+| I11 | Intakely | API mati, ada cache | Buka menu (berhasil), mode pesawat, buka lagi menu lain yang pernah dibuka | Gizi tetap tampil dari cadangan | | |
 | I12 | Auth | Token kedaluwarsa | (Uji dengan token ubahan) | Kembali ke layar masuk | | |
 | I13 | Rate limit | 429 | Muat ulang berulang sangat cepat | Pesan "Terlalu banyak permintaan…", tidak crash | | |
 | I14 | Server mati | Seluruh backend down | Mode pesawat, buka Rute | Pesan gagal + tombol Coba lagi | | |
@@ -102,4 +102,4 @@ Tambahkan bug lain yang ditemukan saat uji manual di sini.
 - Unit test: 46 test lulus.
 - Uji fungsional: ___ dari 24 lulus.
 - Uji integrasi: ___ dari 14 lulus.
-- Catatan dan keterbatasan: isi setelah uji (mis. Salma kadang membalas 502; cache baru ada setelah data pernah dimuat).
+- Catatan dan keterbatasan: isi setelah uji (mis. NusaJalur kadang membalas 502; cache baru ada setelah data pernah dimuat).
