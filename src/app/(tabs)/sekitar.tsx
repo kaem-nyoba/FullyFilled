@@ -1,9 +1,17 @@
+import { BlurView } from 'expo-blur';
 import { useRouter } from 'expo-router';
-import { Activity, Flag, Landmark, LocateFixed, X } from 'lucide-react-native';
+import { Activity, Flag, Landmark, LocateFixed, Lock, X } from 'lucide-react-native';
 import { useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
-import { NyamHeadline, NyamMascot, ProLock, SectionTitle } from '@/components/blocks';
+import {
+  NyamHeadline,
+  NyamMascot,
+  PRO_LOCK_COLOR,
+  PRO_MESSAGE,
+  ProSheet,
+  SectionTitle,
+} from '@/components/blocks';
 import { TourPlaceCard, TrailCard, tourCategory } from '@/components/cards';
 import { OsmMap, type MapMarker, type MapPoint } from '@/components/osm-map';
 import { Screen } from '@/components/screen';
@@ -74,7 +82,7 @@ export default function ExploreScreen() {
         />
       ) : null}
 
-      {mode === 'Wisata' && !isPro ? <ProLock testID="tour-locked" title="Wisata jalan kaki" /> : null}
+      {mode === 'Wisata' && !isPro ? <TourLocked origin={origin} originMarker={originMarker} /> : null}
 
       {mode === 'Wisata' && isPro ? (
         <TourMode
@@ -95,6 +103,54 @@ export default function ExploreScreen() {
         />
       ) : null}
     </Screen>
+  );
+}
+
+/**
+ * Mode Wisata untuk pengguna gratis: peta disamarkan satu layar, dengan tanda "dikunci" di tengah.
+ * Android tidak memakai blur (tidak andal di sana), cukup lapisan putih yang lebih pekat.
+ */
+function TourLocked({ origin, originMarker }: { origin: MapPoint; originMarker: MapMarker }) {
+  const { height } = useWindowDimensions();
+  const [open, setOpen] = useState(false);
+  const lockedHeight = Math.max(420, height - 280);
+  const veil = Platform.OS === 'android' ? 'rgba(255,255,255,0.8)' : 'rgba(255,255,255,0.35)';
+
+  return (
+    <View
+      style={{ height: lockedHeight, borderRadius: radius.xl, overflow: 'hidden' }}
+      testID="tour-locked"
+    >
+      <OsmMap
+        accessibilityLabel="Peta wisata jalan kaki (terkunci)"
+        center={origin}
+        height={lockedHeight}
+        markers={[originMarker]}
+        preview
+        viewKey="tour-locked"
+      />
+      {Platform.OS !== 'android' ? (
+        <BlurView intensity={30} style={StyleSheet.absoluteFill} tint="light" />
+      ) : null}
+      <View
+        style={[
+          StyleSheet.absoluteFill,
+          { backgroundColor: veil, alignItems: 'center', justifyContent: 'center', padding: 24 },
+        ]}
+      >
+        <Card style={{ alignItems: 'center', gap: 12, maxWidth: 320 }}>
+          <Lock color={PRO_LOCK_COLOR} size={48} strokeWidth={2.4} />
+          <Text accessibilityRole="header" center variant="h3">
+            Wisata jalan kaki dikunci
+          </Text>
+          <Text center color={colors.mutedForeground}>
+            {PRO_MESSAGE}
+          </Text>
+          <Button label="Coba Pro" onPress={() => setOpen(true)} testID="tour-unlock" />
+        </Card>
+      </View>
+      <ProSheet onClose={() => setOpen(false)} visible={open} />
+    </View>
   );
 }
 

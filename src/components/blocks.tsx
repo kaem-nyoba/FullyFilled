@@ -73,6 +73,8 @@ export type ListRowProps = {
   title: string;
   subtitle: string;
   trailing?: ReactNode;
+  /** Diisi → ikon tampil polos dengan warna ini, tanpa kotak latar. */
+  iconColor?: string;
   onPress?: () => void;
   testID?: string;
 };
@@ -84,12 +86,18 @@ export function ListRow({
   title,
   subtitle,
   trailing,
+  iconColor,
   onPress,
   testID,
 }: ListRowProps) {
+  const Icon = icon;
   const body = (
     <>
-      <IconTile icon={icon} tone={tone} />
+      {iconColor ? (
+        <Icon color={iconColor} size={28} strokeWidth={2.4} />
+      ) : (
+        <IconTile icon={icon} tone={tone} />
+      )}
       <View style={{ flex: 1, gap: 2 }}>
         <Text variant="bodyStrong">{title}</Text>
         <Text color={colors.mutedForeground} variant="caption">
@@ -234,42 +242,55 @@ export function BubbleHero({ mood }: { mood: NyamMood }) {
   );
 }
 
+/** Teks ajakan yang sama di semua fitur Pro yang terkunci. */
+export const PRO_MESSAGE = 'Buka fitur ini dan fitur lainnya dengan membeli versi pro';
+/** Warna gembok fitur Pro: oranye-kuning badan Nyam. */
+export const PRO_LOCK_COLOR = '#FF9A26';
+
 /**
- * Pengganti fitur Pro untuk pengguna gratis. Ketuk → pop up "Coba Pro" → pengguna langsung jadi Pro
+ * Pop up "Coba versi Pro". Tombol utamanya langsung menjadikan pengguna Pro
  * (placeholder: belum ada pembayaran sungguhan).
  */
-export function ProLock({ title, testID }: { title: string; testID?: string }) {
+export function ProSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   const { becomePro } = useAppState();
-  const [open, setOpen] = useState(false);
 
   const tryPro = () => {
     becomePro();
-    setOpen(false);
+    onClose();
   };
+
+  return (
+    <Sheet onClose={onClose} testID="pro-sheet" visible={visible}>
+      <View style={{ gap: 16 }}>
+        <NyamHeadline
+          message="Dapatkan penilaian trek rute dan wisata jalan kaki di sekitarmu."
+          mood="cheer"
+          title="Coba versi Pro"
+          width={170}
+        />
+        <Button label="Coba Pro sekarang" onPress={tryPro} testID="pro-try" />
+        <Button label="Nanti saja" onPress={onClose} variant="white" />
+      </View>
+    </Sheet>
+  );
+}
+
+/** Baris pengganti fitur Pro untuk pengguna gratis. Ketuk → pop up "Coba versi Pro". */
+export function ProLock({ title, testID }: { title: string; testID?: string }) {
+  const [open, setOpen] = useState(false);
 
   return (
     <>
       <ListRow
         icon={Lock}
+        iconColor={PRO_LOCK_COLOR}
         onPress={() => setOpen(true)}
-        subtitle="Buka fitur ini dan fitur lainnya dengan membeli versi pro"
+        subtitle={PRO_MESSAGE}
         testID={testID}
         title={title}
         tone="sun"
-        trailing="Pro"
       />
-      <Sheet onClose={() => setOpen(false)} testID="pro-sheet" visible={open}>
-        <View style={{ gap: 16 }}>
-          <NyamHeadline
-            message="Dapatkan penilaian trek rute dan wisata jalan kaki di sekitarmu."
-            mood="cheer"
-            title="Coba versi Pro"
-            width={170}
-          />
-          <Button label="Coba Pro sekarang" onPress={tryPro} testID="pro-try" />
-          <Button label="Nanti saja" onPress={() => setOpen(false)} variant="white" />
-        </View>
-      </Sheet>
+      <ProSheet onClose={() => setOpen(false)} visible={open} />
     </>
   );
 }
